@@ -1593,13 +1593,13 @@
       },
       {
         speaker: '格雷（你）',
-        action: '握紧湿冷木车把，权衡棺木完整度与下城区民意',
-        text: '桥头挤满愤怒的码头工人。你的抉择将直接影响后续雨巷之战与终局回响：',
+        action: '握紧湿冷木车把，雨水顺着帽檐滴落',
+        text: '桥头挤满愤怒的码头工人。雨越下越大，人群正一步步逼近灵车：',
         cam: [150, 14, 1.20, 58],
-        director: ['真权衡抉择镜头 1.20x', '即时战术优势 vs 延迟人心回响', '延迟因果：A保高护甲但孤立无援；B/C赢得下城区人心，将在第三幕触发民众燃烧瓶支援！'],
+        director: ['真权衡抉择镜头 1.20x', '即时威慑 vs 情感沟通 vs 克制退让', '不提前剧透后果，让玩家凭角色代入做出真实抉择，再于后续雨巷战与结局形成延迟回响。'],
         choices: [
           {
-            label: 'A. 【拔刀威慑】“让开！再往前一步，别怪刀刃不长眼。”（保棺木完好，失民心）',
+            label: 'A. 【拔刀威慑】“让开！再往前一步，别怪刀刃不长眼。”',
             onPick: () => {
               state.bridgeApproach = '拔刀威慑开路';
               state.wrathLabel = '怨恨激化';
@@ -1622,7 +1622,7 @@
             ]
           },
           {
-            label: 'B. 【剖白求真】“我比你们更恨他。但我要亲手撬出他藏在棺材里的脏东西。”（感召人心）',
+            label: 'B. 【剖白求真】“我比你们更恨他。但我要亲手撬出他藏在棺材里的脏东西。”',
             onPick: () => {
               state.bridgeApproach = '剖白恨意与求真';
               state.wrathLabel = '狐疑退让';
@@ -1644,7 +1644,7 @@
             ]
           },
           {
-            label: 'C. 【松手默许】退开半步，容许愤怒的民众朝棺木发泄片刻（棺木-15%，大幅感召人心）',
+            label: 'C. 【松手默许】退开半步，沉默地看着愤怒的民众涌向灰棺',
             onPick: () => {
               state.bridgeApproach = '默许民众泄愤';
               state.wrathLabel = '怨气稍解';
@@ -2021,9 +2021,9 @@
       fireParticles: [], selectedEnding: null, holdTarget: null, holdProgress: 0, lastTickStep: 0
     };
     state.props = [
-      { id: 'bell', x: 185, label: '长按 [E/左键] 拉响旧丧钟 · 公开账本（结局A）', primary: true },
-      { id: 'burn', x: 560, label: '长按 [E/左键] 引燃账本合棺 · 独自吞暗（结局B）', primary: true },
-      { id: 'leave', x: 950, label: '长按 [E/左键] 抛下银袋离去 · 不予宽恕（结局C）', primary: true }
+      { id: 'bell', x: 185, label: '长按 [E/左键] 拉响生锈旧丧钟', primary: true },
+      { id: 'burn', x: 560, label: '长按 [E/左键] 引燃账本并合上灰棺', primary: true },
+      { id: 'leave', x: 950, label: '长按 [E/左键] 放下银袋 · 转身离去', primary: true }
     ];
     updateStatusPills();
     setQuest('第四幕 · 灰烬公墓', '静观雨夜公墓中的无声访客');
@@ -2272,7 +2272,7 @@
             choices: [
               {
                 label: '【掏出两枚铜子压在棺盖上】“规矩是给活人看的，不是给死人看的。”',
-                onPick: () => { state.flags.paidCoins = true; state.cart.hasCoins = true; sfx.playCoin(); showToast('你在灰棺盖上压下两枚铜子（影响后续老兵与结局细节）'); },
+                onPick: () => { state.flags.paidCoins = true; state.cart.hasCoins = true; sfx.playCoin(); showToast('你在灰棺盖上压下两枚铜子'); },
                 followUp: [
                   {
                     speaker: '格雷（你）',
@@ -2337,7 +2337,7 @@
         ], () => {
           setCamera(0, 0, 1.03, 0);
           ui.exploreHint.classList.add('visible');
-          showToast('已感召【下城区人心】：桥边敌意略有动摇');
+          showToast('防风灯重新亮起，桥边人群一时陷入沉默');
         });
       } else if (p.id === 'joe') {
         p.done = true;
