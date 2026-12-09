@@ -70,10 +70,17 @@
  white-space: nowrap;
 }
 .lobby-forest .lobby-action { background: #dce9cf; }
+.lobby-undertaker { grid-column: 1 / -1; display: grid; grid-template-columns: 42% minmax(0, 1fr); }
+.lobby-undertaker .lobby-art { background: #10151a; }
+.lobby-undertaker .lobby-card { align-items: center; padding: 26px; }
+.lobby-undertaker .lobby-tag { color: #795b28; }
+.lobby-undertaker .lobby-action { background: #ead8b4; }
 @media(max-width: 700px) {
  .lobby { width: calc(100% - 36px); padding-top: 40px; }
  .lobby-games { grid-template-columns: 1fr; gap: 16px; }
  .lobby-card { padding: 14px; }
+ .lobby-undertaker { display: block; }
+ .lobby-undertaker .lobby-card { padding: 14px; align-items: end; }
 }
 @media(prefers-reduced-motion: reduce) {
  .lobby-game { transition: none; }

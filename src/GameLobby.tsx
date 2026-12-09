@@ -27,6 +27,15 @@ export default function GameLobby(){
      <span className="lobby-action">玩森境 <ArrowUpRight aria-hidden="true" size={18}/></span>
     </div>
    </a>
+   <a className="lobby-game lobby-undertaker" href="./demos/undertaker/">
+    <div className="lobby-art">
+     <img className="lobby-cover" src="./demos/undertaker/cover.webp" alt="" />
+    </div>
+    <div className="lobby-card">
+     <div><p className="lobby-tag">剧情任务 · 可玩 Demo</p><h2>送葬者</h2><p className="lobby-description">护送宿敌的棺木穿过雨城，拼合遗嘱背后的真相。</p></div>
+     <span className="lobby-action">开始送葬 <ArrowUpRight aria-hidden="true" size={18}/></span>
+    </div>
+   </a>
   </nav>
  </main>;
 }

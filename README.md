@@ -2,7 +2,7 @@
 
 浏览器游戏、昵称评论、评分、反馈分类和评论管理。
 
-首页可选择梗斗或森境。梗斗位于 `/?game=meme`，支持 2–4 个角色同场单机或 AI 对战。森境位于 `/forest/campaign.html`，完整网页资源放在 `public/forest/`。梗斗的试玩统计与评论仍在梗斗页面。
+首页可选择梗斗、森境或送葬者。梗斗位于 `/?game=meme`，支持 2–4 个角色同场单机或 AI 对战。森境位于 `/forest/campaign.html`，完整网页资源放在 `public/forest/`。送葬者为剧情任务可玩 Demo，位于 `/demos/undertaker/`，页面与首页封面放在 `public/demos/undertaker/`。梗斗的试玩统计与评论仍在梗斗页面。
 
 ## 本地开发
 
