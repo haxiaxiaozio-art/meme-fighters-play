@@ -1,0 +1,2793 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>《送葬者，或未寄出的罪书》— 反派的葬礼 · 可玩任务 Demo | fuuhaku.cc</title>
+<meta name="description" content="以「反派的葬礼」为主题设计的游戏任务剧情可玩 Demo：含四幕流程、动态镜头调度、肢体动作演出、棺木暗格物证检视、雨巷掩体战斗与三结局仪式。" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://fuuhaku.cc/demos/undertaker/" />
+<meta property="og:title" content="《送葬者，或未寄出的罪书》— 反派的葬礼 · 可玩任务 Demo" />
+<meta property="og:description" content="五年前我亲手把‘封港屠夫’送上绞刑架。今晚，他留下一份遗嘱，雇我替他抬棺过三桥。" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230d1117'/%3E%3Cpath d='M32 12c-8 0-13 6-13 15v11l-5 6v3h36v-3l-5-6V27c0-9-5-15-13-15z' fill='%23d4ae6a'/%3E%3Ccircle cx='32' cy='52' r='4' fill='%238c7244'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg-deep: #0b0e13;
+    --panel-bg: rgba(13, 17, 23, 0.90);
+    --panel-border: rgba(201, 162, 94, 0.34);
+    --gold: #d4ae6a;
+    --gold-dim: #8c7244;
+    --text-main: #e6e2d8;
+    --text-muted: #98a2ae;
+    --danger: #d9534f;
+    --accent-cyan: #7aa3b8;
+    --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
+    --font-sans: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+  body {
+    background: var(--bg-deep);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  #stage-wrap {
+    position: relative;
+    width: min(100vw, 1200px);
+    aspect-ratio: 16 / 9;
+    max-height: 94vh;
+    background: #090c10;
+    border: 1px solid rgba(201, 162, 94, 0.22);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85);
+    overflow: hidden;
+  }
+
+  canvas#game {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+  }
+
+  /* Top HUD Bar */
+  #top-hud {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 38;
+    gap: 12px;
+  }
+
+  .hud-left {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 46%;
+  }
+
+  .quest-tracker {
+    background: rgba(11, 15, 20, 0.78);
+    border-left: 3px solid var(--gold);
+    padding: 7px 12px;
+    backdrop-filter: blur(4px);
+    display: none;
+  }
+
+  .quest-tracker.visible { display: block; }
+
+  .quest-act {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+
+  .quest-obj {
+    font-size: 13px;
+    color: var(--text-main);
+    line-height: 1.35;
+  }
+
+  .status-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    background: rgba(11, 15, 20, 0.78);
+    border: 1px solid rgba(255,255,255,0.10);
+    padding: 4px 9px;
+    font-size: 12px;
+    color: var(--text-muted);
+    display: none;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .stat-pill.visible { display: inline-flex; }
+  .stat-pill strong { color: var(--text-main); font-weight: 600; }
+
+  .hud-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .hud-btn {
+    background: rgba(14, 19, 26, 0.85);
+    border: 1px solid rgba(201, 162, 94, 0.35);
+    color: var(--text-main);
+    font-size: 12px;
+    padding: 6px 11px;
+    cursor: pointer;
+    transition: background 0.16s, border-color 0.16s, color 0.16s;
+    font-family: var(--font-sans);
+  }
+
+  .hud-btn:hover {
+    background: rgba(201, 162, 94, 0.18);
+    border-color: var(--gold);
+  }
+
+  .hud-btn.active {
+    background: rgba(201, 162, 94, 0.24);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* Chapter Jump Dropdown */
+  #chapter-menu {
+    position: absolute;
+    top: 48px;
+    right: 14px;
+    background: rgba(13, 17, 23, 0.96);
+    border: 1px solid var(--panel-border);
+    padding: 8px;
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 45;
+    min-width: 230px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.7);
+  }
+
+  #chapter-menu.open { display: flex; }
+
+  .chap-title {
+    font-size: 11px;
+    color: var(--gold-dim);
+    padding: 4px 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    margin-bottom: 2px;
+  }
+
+  .chap-item {
+    background: transparent;
+    border: none;
+    color: var(--text-main);
+    text-align: left;
+    padding: 7px 10px;
+    font-size: 12.5px;
+    cursor: pointer;
+    border-radius: 2px;
+  }
+
+  .chap-item:hover {
+    background: rgba(201, 162, 94, 0.18);
+    color: var(--gold);
+  }
+
+  /* Director Slate Overlay */
+  #director-slate {
+    position: absolute;
+    top: 60px;
+    right: 14px;
+    width: 310px;
+    background: rgba(10, 14, 19, 0.86);
+    border: 1px solid rgba(122, 163, 184, 0.35);
+    border-left: 3px solid var(--accent-cyan);
+    padding: 9px 12px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: #c7d5e0;
+    z-index: 36;
+    pointer-events: none;
+    display: none;
+  }
+
+  #director-slate.visible { display: block; }
+  #director-slate .d-row { margin-bottom: 3px; }
+  #director-slate .d-tag { color: var(--accent-cyan); font-weight: 700; margin-right: 5px; }
+  #director-slate .d-intent { color: var(--gold); font-family: var(--font-sans); font-size: 12px; margin-top: 4px; border-top: 1px dashed rgba(255,255,255,0.12); padding-top: 4px; }
+
+  /* Combat HUD */
+  #combat-hud {
+    position: absolute;
+    bottom: 18px;
+    left: 20px;
+    right: 20px;
+    display: none;
+    align-items: flex-end;
+    justify-content: space-between;
+    z-index: 22;
+    pointer-events: none;
+  }
+
+  #combat-hud.visible { display: flex; }
+
+  .bars-box {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    background: rgba(11, 15, 20, 0.82);
+    border: 1px solid rgba(255,255,255,0.12);
+    padding: 10px 14px;
+    min-width: 270px;
+  }
+
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+
+  .bar-label { width: 68px; color: var(--text-muted); }
+
+  .bar-track {
+    flex: 1;
+    height: 9px;
+    background: rgba(255,255,255,0.10);
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    transition: width 0.14s ease-out;
+  }
+
+  .bar-fill.hp { background: linear-gradient(90deg, #b83b3b, #e0635a); }
+  .bar-fill.cart { background: linear-gradient(90deg, #9a7a43, #deb972); }
+
+  .skills-hint {
+    background: rgba(11, 15, 20, 0.84);
+    border: 1px solid rgba(201, 162, 94, 0.28);
+    padding: 9px 14px;
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .key-cap {
+    display: inline-block;
+    border: 1px solid rgba(201, 162, 94, 0.55);
+    color: var(--gold);
+    padding: 1px 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    margin-right: 4px;
+  }
+
+  #smoke-slot {
+    opacity: 0.35;
+    transition: opacity 0.3s;
+  }
+  #smoke-slot.unlocked { opacity: 1; color: #b7e2f5; }
+
+  /* Dialogue Box */
+  #dialogue-box {
+    position: absolute;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(86%, 820px);
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-top: 2px solid var(--gold);
+    padding: 16px 22px 14px;
+    z-index: 30;
+    display: none;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.75);
+  }
+
+  #dialogue-box.visible { display: block; }
+
+  .dlg-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .dlg-speaker {
+    font-family: var(--font-serif);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 1px;
+  }
+
+  .dlg-action-cue {
+    font-size: 12px;
+    color: var(--accent-cyan);
+    font-style: italic;
+  }
+
+  .dlg-text {
+    font-size: 15px;
+    line-height: 1.72;
+    color: var(--text-main);
+    min-height: 48px;
+  }
+
+  .dlg-choices {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .choice-btn {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(201, 162, 94, 0.32);
+    color: var(--text-main);
+    text-align: left;
+    padding: 9px 14px;
+    font-size: 13.5px;
+    cursor: pointer;
+    transition: all 0.16s;
+    font-family: var(--font-sans);
+  }
+
+  .choice-btn:hover {
+    background: rgba(201, 162, 94, 0.18);
+    border-color: var(--gold);
+    transform: translateX(4px);
+  }
+
+  .dlg-next-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+  }
+
+  .dlg-next {
+    background: transparent;
+    border: none;
+    color: var(--gold);
+    font-size: 12.5px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    padding: 2px 4px;
+  }
+
+  /* Bottom Controls Bar (Exploration) */
+  #explore-hint {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(11, 15, 20, 0.78);
+    border: 1px solid rgba(255,255,255,0.12);
+    padding: 6px 14px;
+    font-size: 12px;
+    color: var(--text-muted);
+    z-index: 18;
+    display: none;
+    gap: 14px;
+    align-items: center;
+    white-space: nowrap;
+  }
+
+  #explore-hint.visible { display: flex; }
+
+  /* Clue Inspection Modal (Gameplay 2) */
+  #inspect-modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(7, 10, 14, 0.92);
+    z-index: 40;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  #inspect-modal.visible { display: flex; }
+
+  .inspect-card {
+    width: min(94%, 880px);
+    background: #12171e;
+    border: 1px solid var(--panel-border);
+    padding: 22px 26px;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 22px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.85);
+  }
+
+  .inspect-title {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1px solid rgba(201, 162, 94, 0.24);
+    padding-bottom: 10px;
+  }
+
+  .inspect-title h2 {
+    font-family: var(--font-serif);
+    color: var(--gold);
+    font-size: 20px;
+    font-weight: 600;
+  }
+
+  .inspect-progress { font-size: 12.5px; color: var(--text-muted); }
+
+  .coffin-board {
+    position: relative;
+    background: radial-gradient(circle at 50% 45%, #231d17 0%, #110f0d 80%);
+    border: 1px solid rgba(201, 162, 94, 0.25);
+    min-height: 290px;
+    overflow: hidden;
+  }
+
+  .coffin-plank {
+    position: absolute;
+    inset: 18px 26px;
+    border: 2px solid #4a3b2c;
+    background: repeating-linear-gradient(90deg, rgba(65,50,36,0.22) 0 42px, rgba(20,14,10,0.4) 42px 44px);
+    box-shadow: inset 0 0 40px rgba(0,0,0,0.8);
+  }
+
+  .clue-node {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px solid var(--gold);
+    background: rgba(212, 174, 106, 0.18);
+    color: var(--gold);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.18s, background 0.18s;
+    animation: pulseRing 2s infinite;
+  }
+
+  .clue-node:hover { transform: scale(1.12); background: rgba(212, 174, 106, 0.35); }
+  .clue-node.found {
+    border-color: #6ab585;
+    color: #9be0b3;
+    background: rgba(106, 181, 133, 0.20);
+    animation: none;
+  }
+
+  @keyframes pulseRing {
+    0% { box-shadow: 0 0 0 0 rgba(212, 174, 106, 0.55); }
+    70% { box-shadow: 0 0 0 14px rgba(212, 174, 106, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(212, 174, 106, 0); }
+  }
+
+  .clue-detail {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .clue-paper {
+    background: rgba(255, 250, 240, 0.04);
+    border: 1px solid rgba(255,255,255,0.10);
+    padding: 14px 16px;
+    flex: 1;
+  }
+
+  .clue-paper h3 {
+    font-family: var(--font-serif);
+    color: var(--gold);
+    font-size: 16px;
+    margin-bottom: 8px;
+  }
+
+  .clue-paper p {
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--text-main);
+    margin-bottom: 8px;
+  }
+
+  .clue-deduction {
+    border-left: 2px solid var(--accent-cyan);
+    padding-left: 10px;
+    font-size: 12.5px;
+    color: #b7d3e3;
+    line-height: 1.55;
+  }
+
+  .primary-btn {
+    background: linear-gradient(180deg, #caa35e, #9c7a3e);
+    color: #0e1116;
+    border: none;
+    padding: 10px 20px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: filter 0.16s, transform 0.12s;
+  }
+
+  .primary-btn:hover { filter: brightness(1.1); }
+  .primary-btn:disabled { opacity: 0.35; cursor: not-allowed; filter: none; }
+
+  /* Title Screen & Ending Screen */
+  #title-screen, #ending-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 35;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 28px;
+  }
+
+  #title-screen {
+    background: radial-gradient(circle at 50% 42%, rgba(18, 24, 33, 0.45), rgba(8, 11, 15, 0.88) 78%);
+  }
+
+  #ending-screen {
+    background: rgba(8, 10, 14, 0.92);
+    display: none;
+    z-index: 39;
+  }
+
+  #ending-screen.visible { display: flex; }
+
+  .subtitle-tag {
+    font-size: 12px;
+    letter-spacing: 3.5px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .main-title {
+    font-family: var(--font-serif);
+    font-size: clamp(28px, 4.2vw, 46px);
+    font-weight: 700;
+    letter-spacing: 4px;
+    color: #f3ede0;
+    text-shadow: 0 4px 28px rgba(0,0,0,0.9);
+    margin-bottom: 12px;
+  }
+
+  .title-quote {
+    font-family: var(--font-serif);
+    font-size: 15px;
+    color: #b5bcc4;
+    max-width: 540px;
+    line-height: 1.7;
+    margin-bottom: 28px;
+  }
+
+  .title-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .ghost-btn {
+    background: rgba(15, 20, 27, 0.72);
+    border: 1px solid rgba(201, 162, 94, 0.45);
+    color: var(--text-main);
+    padding: 10px 18px;
+    font-size: 13.5px;
+    cursor: pointer;
+    transition: all 0.16s;
+  }
+
+  .ghost-btn:hover {
+    background: rgba(201, 162, 94, 0.16);
+    border-color: var(--gold);
+  }
+
+  .ending-card {
+    max-width: 720px;
+    background: rgba(15, 19, 25, 0.95);
+    border: 1px solid var(--panel-border);
+    padding: 28px 34px;
+    text-align: left;
+  }
+
+  .ending-card h2 {
+    font-family: var(--font-serif);
+    font-size: 28px;
+    color: var(--gold);
+    margin-bottom: 12px;
+  }
+
+  .ending-body {
+    font-size: 14.5px;
+    line-height: 1.82;
+    color: var(--text-main);
+    margin-bottom: 18px;
+  }
+
+  .ending-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    border-top: 1px solid rgba(255,255,255,0.10);
+    border-bottom: 1px solid rgba(255,255,255,0.10);
+    padding: 12px 0;
+    margin-bottom: 18px;
+    font-size: 12.5px;
+  }
+
+  .ending-stats div span { display: block; color: var(--text-muted); font-size: 11px; margin-bottom: 2px; }
+  .ending-stats div strong { color: var(--gold); font-size: 14px; }
+
+  .design-note-box {
+    background: rgba(122, 163, 184, 0.08);
+    border-left: 3px solid var(--accent-cyan);
+    padding: 10px 14px;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: #c5d6e2;
+    margin-bottom: 18px;
+  }
+
+  /* Toast Banner */
+  #toast {
+    position: absolute;
+    top: 66px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(13, 18, 24, 0.92);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    padding: 7px 18px;
+    font-size: 13px;
+    letter-spacing: 1px;
+    z-index: 38;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  #toast.show { opacity: 1; }
+
+  /* Silent Cutscene Subtitle */
+  #cinematic-caption {
+    position: absolute;
+    bottom: 34px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--font-serif);
+    font-size: 16px;
+    letter-spacing: 2px;
+    color: #e6dfd1;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.95);
+    z-index: 26;
+    opacity: 0;
+    transition: opacity 0.5s;
+    pointer-events: none;
+    text-align: center;
+  }
+  #cinematic-caption.show { opacity: 1; }
+
+  /* Retry Overlay */
+  #retry-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(18, 6, 6, 0.86);
+    z-index: 42;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+  }
+  #retry-overlay.visible { display: flex; }
+  #retry-overlay h3 { font-family: var(--font-serif); font-size: 28px; color: #e26d68; letter-spacing: 3px; }
+</style>
+</head>
+<body>
+
+<div id="stage-wrap">
+  <canvas id="game" width="1120" height="630"></canvas>
+
+  <!-- Top HUD -->
+  <div id="top-hud">
+    <div class="hud-left">
+      <div id="quest-tracker" class="quest-tracker">
+        <div id="quest-act" class="quest-act">序幕 · 旧检疫停尸棚</div>
+        <div id="quest-obj" class="quest-obj">检视场景或前往灵车旁启程</div>
+      </div>
+      <div class="status-pills">
+        <div id="pill-coffin" class="stat-pill">棺木完整度 <strong id="val-coffin">100%</strong></div>
+        <div id="pill-wrath" class="stat-pill">市民态度 <strong id="val-wrath">敌视</strong></div>
+      </div>
+    </div>
+    <div class="hud-right">
+      <button id="btn-director" class="hud-btn active" title="显示实时镜头景别、肢体动作指令与策划意图">导演注释：开</button>
+      <button id="btn-chapters" class="hud-btn">章节直达 ▾</button>
+      <button id="btn-audio" class="hud-btn">音效：开</button>
+    </div>
+  </div>
+
+  <!-- Chapter Jump Menu -->
+  <div id="chapter-menu">
+    <div class="chap-title">评审快捷跳转（直接体验任意环节）</div>
+    <button class="chap-item" data-jump="act1">第一幕：停尸棚接托 & 氛围探索</button>
+    <button class="chap-item" data-jump="act2">第二幕：旧鱼市推棺 & 民怨对峙</button>
+    <button class="chap-item" data-jump="inspect">玩法二：棺木暗格物证检视</button>
+    <button class="chap-item" data-jump="act3">第三幕：钟楼雨巷掩体战斗</button>
+    <button class="chap-item" data-jump="act4">第四幕：灰烬公墓献花演出 & 终局</button>
+  </div>
+
+  <!-- Director Slate -->
+  <div id="director-slate" class="visible">
+    <div class="d-row"><span class="d-tag">CAM</span><span id="d-cam">远景定机位 · 雨夜港口</span></div>
+    <div class="d-row"><span class="d-tag">ACT</span><span id="d-act">待机呼吸 · 细雨下落</span></div>
+    <div class="d-intent" id="d-intent">设计意图：冷灰雨幕与暖黄提灯建立压抑基调，引导评审进入「反派的葬礼」情绪场。</div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+  <div id="cinematic-caption"></div>
+
+  <!-- Explore Hint -->
+  <div id="explore-hint">
+    <span><span class="key-cap">A</span><span class="key-cap">D</span> 移动 / 推棺</span>
+    <span><span class="key-cap">E</span> 或 <span class="key-cap">点击高亮物件</span> 交互</span>
+  </div>
+
+  <!-- Combat HUD -->
+  <div id="combat-hud">
+    <div class="bars-box">
+      <div class="bar-row">
+        <span class="bar-label">格雷生命</span>
+        <div class="bar-track"><div id="bar-hp" class="bar-fill hp" style="width:100%"></div></div>
+        <span id="txt-hp">100</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">灵车护甲</span>
+        <div class="bar-track"><div id="bar-cart" class="bar-fill cart" style="width:100%"></div></div>
+        <span id="txt-cart">100%</span>
+      </div>
+    </div>
+    <div class="skills-hint">
+      <span><span class="key-cap">A/D</span>走位</span>
+      <span><span class="key-cap">J</span>/<span class="key-cap">左键</span>斩击</span>
+      <span><span class="key-cap">Space</span>翻滚无敌帧</span>
+      <span id="smoke-slot"><span class="key-cap">K</span>老兵烟雾援护（未解锁）</span>
+    </div>
+  </div>
+
+  <!-- Dialogue Box -->
+  <div id="dialogue-box">
+    <div class="dlg-header">
+      <div id="dlg-speaker" class="dlg-speaker">盲眼公证人·奥尔德</div>
+      <div id="dlg-action" class="dlg-action-cue">【肢体】手指轻敲火漆遗嘱</div>
+    </div>
+    <div id="dlg-text" class="dlg-text"></div>
+    <div id="dlg-choices" class="dlg-choices"></div>
+    <div class="dlg-next-row" id="dlg-next-row">
+      <button id="dlg-next-btn" class="dlg-next">继续 [Space / 点击] ▸</button>
+    </div>
+  </div>
+
+  <!-- Gameplay 2: Coffin Clue Inspection Modal -->
+  <div id="inspect-modal">
+    <div class="inspect-card">
+      <div class="inspect-title">
+        <h2>棺木夹层物证检视 · 避雨棚</h2>
+        <span class="inspect-progress" id="inspect-progress">已发掘物证：0 / 3</span>
+      </div>
+      <div class="coffin-board">
+        <div class="coffin-plank"></div>
+        <svg viewBox="0 0 420 260" style="position:absolute;inset:0;width:100%;height:100%;opacity:0.65;pointer-events:none">
+          <path d="M40,55 L380,55 L395,130 L380,205 L40,205 L25,130 Z" fill="none" stroke="#8c7244" stroke-width="2" stroke-dasharray="6 4"/>
+          <path d="M120,56 L138,142 L112,204" fill="none" stroke="#c9a25e" stroke-width="1.5" opacity="0.5"/>
+          <text x="52" y="42" fill="#98a2ae" font-size="11">双层松木棺底 · 被石块砸裂的暗格</text>
+        </svg>
+        <button class="clue-node" data-clue="0" style="left:20%; top:34%;" title="检视残缺公文">01</button>
+        <button class="clue-node" data-clue="1" style="left:50%; top:58%;" title="检视焦黑存根">02</button>
+        <button class="clue-node" data-clue="2" style="left:75%; top:32%;" title="检视夹层字条">03</button>
+      </div>
+      <div class="clue-detail">
+        <div class="clue-paper" id="clue-paper">
+          <h3>点击左侧暗格中的 3 处高亮标记</h3>
+          <p>旧鱼市的石块砸裂了这具廉价灰棺的底板。在发霉的松木夹层里，维克多显然藏了不打算随尸骨腐烂的东西。</p>
+          <div class="clue-deduction">设计说明：通过玩家主动检视拆解设定，用“顿悟感”替代大段背景独白。</div>
+        </div>
+        <button id="btn-inspect-done" class="primary-btn" disabled>拼合全部物证后继续送葬 (0/3)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Screen -->
+  <div id="title-screen">
+    <div class="subtitle-tag">QUEST DESIGN PLAYABLE DEMO · 主题：反派的葬礼</div>
+    <h1 class="main-title">送葬者，或未寄出的罪书</h1>
+    <p class="title-quote">“五年前我亲手把‘封港屠夫’送上绞刑架。<br/>今晚，他留下一份遗嘱，花三百银马克雇我替他抬棺过三桥。”</p>
+    <div class="title-actions">
+      <button id="btn-start" class="primary-btn">开始送葬体验</button>
+      <button id="btn-title-jump" class="ghost-btn">评审快捷跳关</button>
+    </div>
+    <a href="https://fuuhaku.cc/" style="margin-top:20px;font-size:12px;color:#8c96a2;text-decoration:none;letter-spacing:1px;border-bottom:1px solid rgba(201,162,94,0.28);padding-bottom:2px;">← 返回 fuuhaku.cc</a>
+  </div>
+
+  <!-- Retry Overlay -->
+  <div id="retry-overlay">
+    <h3 id="retry-reason">你在雨巷中倒下了</h3>
+    <p style="color:#c5b8b8;font-size:13.5px;">提示：狙击红线变白闪烁瞬间按 Space 翻滚，或退至灵车后方借掩体挡弹。</p>
+    <button id="btn-retry" class="primary-btn">重整旗鼓（从本幕重启）</button>
+  </div>
+
+  <!-- Ending Screen -->
+  <div id="ending-screen">
+    <div class="ending-card">
+      <div class="subtitle-tag" id="end-tag">终局归档</div>
+      <h2 id="end-title">结局名称</h2>
+      <p class="ending-body" id="end-body"></p>
+      <div class="ending-stats">
+        <div><span>旧鱼市应对方式</span><strong id="stat-bridge">—</strong></div>
+        <div><span>棺木留存完整度</span><strong id="stat-coffin">100%</strong></div>
+        <div><span>你的终局立场</span><strong id="stat-choice">—</strong></div>
+      </div>
+      <div class="design-note-box" id="end-design-note"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <button id="btn-replay-ending" class="primary-btn">返回公墓重选结局</button>
+        <button id="btn-restart-all" class="ghost-btn">从第一幕重新体验</button>
+        <a href="https://fuuhaku.cc/" class="ghost-btn" style="text-decoration:none;">返回 fuuhaku.cc</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  /* =========================================================
+   * 1. PROCEDURAL WEB AUDIO ENGINE (Rain, Bell, Combat SFX)
+   * ========================================================= */
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.enabled = true;
+      this.rainGain = null;
+      this.initialized = false;
+    }
+    init() {
+      if (this.initialized) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+        // Continuous filtered noise for rain
+        const bufSize = this.ctx.sampleRate * 2;
+        const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < bufSize; i++) {
+          const white = Math.random() * 2 - 1;
+          data[i] = (lastOut + 0.04 * white) / 1.04;
+          lastOut = data[i];
+          data[i] *= 2.4;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buf;
+        noise.loop = true;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1100;
+        filter.Q.value = 0.6;
+        this.rainGain = this.ctx.createGain();
+        this.rainGain.gain.value = this.enabled ? 0.045 : 0;
+        noise.connect(filter);
+        filter.connect(this.rainGain);
+        this.rainGain.connect(this.ctx.destination);
+        noise.start();
+        this.initialized = true;
+      } catch (e) {}
+    }
+    setRainLevel(level) {
+      if (!this.ctx || !this.rainGain) return;
+      const target = this.enabled ? level : 0;
+      this.rainGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.4);
+    }
+    toggle() {
+      this.enabled = !this.enabled;
+      if (this.rainGain && this.ctx) {
+        this.rainGain.gain.setTargetAtTime(this.enabled ? 0.05 : 0, this.ctx.currentTime, 0.15);
+      }
+      return this.enabled;
+    }
+    playTone(freq, dur, type = 'sine', vol = 0.12, endFreq = null) {
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+      osc.connect(g);
+      g.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    }
+    playSlash() {
+      this.playTone(420, 0.13, 'sawtooth', 0.08, 110);
+      this.playTone(900, 0.08, 'triangle', 0.05, 220);
+    }
+    playHit() {
+      this.playTone(150, 0.14, 'square', 0.14, 52);
+    }
+    playShot() {
+      this.playTone(280, 0.24, 'sawtooth', 0.18, 40);
+      this.playTone(1200, 0.07, 'square', 0.09, 140);
+    }
+    playWoodThud() {
+      this.playTone(110, 0.16, 'triangle', 0.15, 45);
+    }
+    playSmoke() {
+      this.playTone(220, 0.5, 'sine', 0.09, 60);
+    }
+    playPaper() {
+      this.playTone(620, 0.09, 'triangle', 0.06, 480);
+    }
+    playBell() {
+      if (!this.enabled || !this.ctx) return;
+      // Inharmonic bronze funeral bell partials
+      const partials = [
+        { f: 118, v: 0.22, d: 4.2 },
+        { f: 236, v: 0.14, d: 3.4 },
+        { f: 281, v: 0.10, d: 2.8 },
+        { f: 472, v: 0.07, d: 2.0 },
+        { f: 705, v: 0.04, d: 1.4 }
+      ];
+      partials.forEach(p => this.playTone(p.f, p.d, 'sine', p.v));
+    }
+    playFire() {
+      this.playTone(180, 0.6, 'sawtooth', 0.07, 90);
+      this.playTone(340, 0.45, 'triangle', 0.05, 160);
+    }
+  }
+  const sfx = new SoundEngine();
+
+  /* =========================================================
+   * 2. CORE STATE & DOM REFERENCES
+   * ========================================================= */
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = 1120, H = 630;
+  const GROUND_Y = 505;
+
+  const ui = {
+    titleScreen: document.getElementById('title-screen'),
+    endingScreen: document.getElementById('ending-screen'),
+    questTracker: document.getElementById('quest-tracker'),
+    questAct: document.getElementById('quest-act'),
+    questObj: document.getElementById('quest-obj'),
+    pillCoffin: document.getElementById('pill-coffin'),
+    pillWrath: document.getElementById('pill-wrath'),
+    valCoffin: document.getElementById('val-coffin'),
+    valWrath: document.getElementById('val-wrath'),
+    directorSlate: document.getElementById('director-slate'),
+    dCam: document.getElementById('d-cam'),
+    dAct: document.getElementById('d-act'),
+    dIntent: document.getElementById('d-intent'),
+    exploreHint: document.getElementById('explore-hint'),
+    combatHud: document.getElementById('combat-hud'),
+    barHp: document.getElementById('bar-hp'),
+    barCart: document.getElementById('bar-cart'),
+    txtHp: document.getElementById('txt-hp'),
+    txtCart: document.getElementById('txt-cart'),
+    smokeSlot: document.getElementById('smoke-slot'),
+    dialogueBox: document.getElementById('dialogue-box'),
+    dlgSpeaker: document.getElementById('dlg-speaker'),
+    dlgAction: document.getElementById('dlg-action'),
+    dlgText: document.getElementById('dlg-text'),
+    dlgChoices: document.getElementById('dlg-choices'),
+    dlgNextRow: document.getElementById('dlg-next-row'),
+    dlgNextBtn: document.getElementById('dlg-next-btn'),
+    inspectModal: document.getElementById('inspect-modal'),
+    inspectProgress: document.getElementById('inspect-progress'),
+    cluePaper: document.getElementById('clue-paper'),
+    btnInspectDone: document.getElementById('btn-inspect-done'),
+    toast: document.getElementById('toast'),
+    caption: document.getElementById('cinematic-caption'),
+    retryOverlay: document.getElementById('retry-overlay'),
+    retryReason: document.getElementById('retry-reason'),
+    chapterMenu: document.getElementById('chapter-menu'),
+    btnDirector: document.getElementById('btn-director'),
+    btnChapters: document.getElementById('btn-chapters'),
+    btnAudio: document.getElementById('btn-audio')
+  };
+
+  const state = {
+    scene: 'title', // title | act1 | act2 | inspect | act3 | act4 | ending
+    time: 0,
+    dt: 0,
+    slowMo: 1,
+    hitstop: 0,
+    directorOn: true,
+    coffinHP: 100,
+    bridgeApproach: '未经过',
+    wrathLabel: '敌视',
+    cluesFound: [false, false, false],
+    keys: {},
+    cam: { x: 0, y: 0, zoom: 1, targetX: 0, targetY: 0, targetZoom: 1, shake: 0, letterbox: 0, targetLetterbox: 0 },
+    player: {
+      x: 220, y: GROUND_Y, vx: 0, dir: 1, hp: 100, maxHp: 100,
+      pose: 'idle', // idle | walk | push | draw | slash | roll | kneel | pull
+      attackTimer: 0, attackCd: 0, rollTimer: 0, rollCd: 0, invuln: 0,
+      hurtFlash: 0
+    },
+    cart: { x: 460, wheelAngle: 0, hitFlash: 0, cracked: false, hasFlower: false, burning: false },
+    props: [], // interactive hotspots in current scene
+    dialogue: { active: false, queue: [], idx: 0, onDone: null },
+    // Act 2 specifics
+    bridgeStage: 'push', // push | confront | done
+    stones: [],
+    bystanders: [],
+    stoneTimer: 0,
+    // Act 3 combat specifics
+    combat: {
+      active: false,
+      wave: 0,
+      enemies: [],
+      particles: [],
+      smokeClouds: [],
+      smokeUnlocked: false,
+      smokeCd: 0,
+      huckX: 165,
+      huckVisible: false,
+      huckThrowAnim: 0,
+      bullets: []
+    },
+    // Act 4 cemetery specifics
+    cemetery: {
+      phase: 'silent', // silent | envoy | choose | ritual
+      timer: 0,
+      linaX: 980,
+      linaPose: 'walk',
+      envoyX: 1030,
+      envoyVisible: false,
+      bellSwing: 0,
+      bellAngle: 0,
+      fireParticles: [],
+      selectedEnding: null
+    },
+    rain: [],
+    fog: []
+  };
+
+  // Init rain & fog particles
+  for (let i = 0; i < 150; i++) {
+    state.rain.push({
+      x: Math.random() * (W + 200),
+      y: Math.random() * H,
+      len: 12 + Math.random() * 18,
+      speed: 560 + Math.random() * 280,
+      alpha: 0.14 + Math.random() * 0.24
+    });
+  }
+  for (let i = 0; i < 9; i++) {
+    state.fog.push({
+      x: Math.random() * W,
+      y: 340 + Math.random() * 190,
+      r: 180 + Math.random() * 160,
+      speed: 10 + Math.random() * 18,
+      alpha: 0.04 + Math.random() * 0.05
+    });
+  }
+
+  /* =========================================================
+   * 3. DIRECTOR COMMENTARY & HUD HELPERS
+   * ========================================================= */
+  function setDirector(cam, act, intent) {
+    ui.dCam.textContent = cam;
+    ui.dAct.textContent = act;
+    ui.dIntent.textContent = '设计意图：' + intent;
+  }
+
+  function setQuest(actTitle, objText) {
+    ui.questTracker.classList.add('visible');
+    ui.questAct.textContent = actTitle;
+    ui.questObj.textContent = objText;
+  }
+
+  function showToast(msg) {
+    ui.toast.textContent = msg;
+    ui.toast.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => ui.toast.classList.remove('show'), 2600);
+  }
+
+  function updateStatusPills() {
+    const show = state.scene !== 'title' && state.scene !== 'ending';
+    ui.pillCoffin.classList.toggle('visible', show && state.scene !== 'act1');
+    ui.pillWrath.classList.toggle('visible', show && (state.scene === 'act2' || state.scene === 'act4'));
+    ui.valCoffin.textContent = Math.max(0, Math.round(state.coffinHP)) + '%';
+    ui.valWrath.textContent = state.wrathLabel;
+  }
+
+  function setCamera(x, y, zoom, letterbox = 0) {
+    state.cam.targetX = x;
+    state.cam.targetY = y;
+    state.cam.targetZoom = zoom;
+    state.cam.targetLetterbox = letterbox;
+  }
+
+  /* =========================================================
+   * 4. DIALOGUE & SCRIPTED SEQUENCE ENGINE
+   * ========================================================= */
+  function startDialogue(lines, onDone = null) {
+    state.dialogue.active = true;
+    state.dialogue.queue = lines;
+    state.dialogue.idx = 0;
+    state.dialogue.onDone = onDone;
+    ui.exploreHint.classList.remove('visible');
+    renderDialogueStep();
+  }
+
+  function renderDialogueStep() {
+    const line = state.dialogue.queue[state.dialogue.idx];
+    if (!line) {
+      endDialogue();
+      return;
+    }
+    ui.dialogueBox.classList.add('visible');
+    ui.dlgSpeaker.textContent = line.speaker;
+    ui.dlgAction.textContent = line.action ? `【肢体/演出】${line.action}` : '';
+    ui.dlgText.textContent = line.text;
+    ui.dlgChoices.innerHTML = '';
+
+    if (line.cam) setCamera(line.cam[0], line.cam[1], line.cam[2], line.cam[3] ?? 54);
+    if (line.pose) state.player.pose = line.pose;
+    if (line.director) setDirector(line.director[0], line.director[1], line.director[2]);
+    if (line.sfx) line.sfx();
+
+    if (line.choices && line.choices.length) {
+      ui.dlgNextRow.style.display = 'none';
+      line.choices.forEach(ch => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn';
+        btn.textContent = ch.label;
+        btn.onclick = () => {
+          if (ch.onPick) ch.onPick();
+          if (ch.followUp) {
+            state.dialogue.queue.splice(state.dialogue.idx + 1, 0, ...ch.followUp);
+          }
+          state.dialogue.idx++;
+          renderDialogueStep();
+        };
+        ui.dlgChoices.appendChild(btn);
+      });
+    } else {
+      ui.dlgNextRow.style.display = 'flex';
+    }
+  }
+
+  function advanceDialogue() {
+    if (!state.dialogue.active) return;
+    const cur = state.dialogue.queue[state.dialogue.idx];
+    if (cur && cur.choices && cur.choices.length) return;
+    state.dialogue.idx++;
+    renderDialogueStep();
+  }
+
+  function endDialogue() {
+    state.dialogue.active = false;
+    ui.dialogueBox.classList.remove('visible');
+    state.player.pose = 'idle';
+    const cb = state.dialogue.onDone;
+    state.dialogue.onDone = null;
+    if (cb) cb();
+  }
+
+  /* =========================================================
+   * 5. SCENE INITIALIZERS (ACT 1 -> ACT 4)
+   * ========================================================= */
+  function hideAllOverlays() {
+    ui.titleScreen.style.display = 'none';
+    ui.endingScreen.classList.remove('visible');
+    ui.inspectModal.classList.remove('visible');
+    ui.retryOverlay.classList.remove('visible');
+    ui.combatHud.classList.remove('visible');
+    ui.dialogueBox.classList.remove('visible');
+    ui.caption.classList.remove('show');
+    ui.chapterMenu.classList.remove('open');
+    state.dialogue.active = false;
+    state.combat.active = false;
+  }
+
+  // --- ACT 1: MORTUARY SHED ---
+  function startAct1() {
+    sfx.init();
+    sfx.setRainLevel(0.032);
+    hideAllOverlays();
+    state.scene = 'act1';
+    state.coffinHP = 100;
+    state.bridgeApproach = '未经过';
+    state.wrathLabel = '敌视';
+    state.cluesFound = [false, false, false];
+    state.player.x = 290;
+    state.player.dir = 1;
+    state.player.hp = 100;
+    state.cart.x = 680;
+    state.cart.cracked = false;
+    state.cart.hasFlower = false;
+    state.cart.burning = false;
+    updateStatusPills();
+
+    state.props = [
+      { id: 'poster', x: 180, label: '[E] 泛黄的旧缉拿令', seen: false },
+      { id: 'tag', x: 470, label: '[E] 染血检疫铁牌', seen: false },
+      { id: 'cart', x: 680, label: '[E] 推起灰棺 · 启灵出发', primary: true }
+    ];
+
+    setQuest('第一幕 · 旧检疫停尸棚', '聆听盲眼公证人的遗嘱委托');
+    startDialogue([
+      {
+        speaker: '盲眼公证人·奥尔德',
+        action: '推过一封盖着黑蜡火漆的羊皮纸，指节微微发抖',
+        text: '“三百银马克。付清一半定金，剩下的一半，等你把这口松木灰棺推进灰烬公墓的泥坑。”',
+        cam: [40, 15, 1.22, 62],
+        pose: 'idle',
+        director: ['中近景推镜 1.22x · 电影宽银幕', '公证人颤抖递信 / 格雷抱臂冷视', '开场用交易筹码而非宏大说教切入，立刻立住主角务实、冷漠的赏金猎人底色。']
+      },
+      {
+        speaker: '格雷（你）',
+        action: '瞥见火漆上的鹰喙纹章，右手拇指下意识顶开刀鞘半寸',
+        text: '“维克多·克劳斯。五年前我亲手废了他一条胳膊，把他送进流放船……他死了，还指明要我替他抬棺？”',
+        cam: [-40, 12, 1.32, 62],
+        pose: 'draw',
+        sfx: () => sfx.playSlash(),
+        director: ['反打特写 1.32x · 佩刀入画', '格雷：拇指顶开刀鞘半寸', '一个“摸刀”的微小肢体动作，胜过三百字宿敌仇恨回忆。']
+      },
+      {
+        speaker: '盲眼公证人·奥尔德',
+        action: '将一枚焦黑的铜钥匙压在遗嘱上',
+        text: '“教区拒敲丧钟，守卫只肯拿裹尸布扔进乱葬岗。但他说——这口棺材里，藏着第三船坞大火的真正答案。”',
+        cam: [25, 12, 1.18, 62],
+        pose: 'idle',
+        director: ['双人过肩构图 1.18x', '钥匙落桌微特写', '抛出核心悬念：金钱 + 宿敌挑衅 + 火灾真相，给出玩家无法拒绝的双重动机。']
+      }
+    ], () => {
+      setCamera(0, 0, 1, 0);
+      setQuest('第一幕 · 旧检疫停尸棚', '可自由检视棚内物件，或走近右侧【灰棺灵车】按 E 启灵出发');
+      setDirector('标准探索全景 1.0x', '自由移动探索', '给予短促可控的环境叙事空间，让玩家在启程前感知“全城厌弃这位反派”的凄凉现实。');
+      ui.exploreHint.classList.add('visible');
+    });
+  }
+
+  // --- ACT 2: OLD FISHMARKET BRIDGE ---
+  function startAct2() {
+    sfx.init();
+    sfx.setRainLevel(0.065);
+    hideAllOverlays();
+    state.scene = 'act2';
+    state.bridgeStage = 'push';
+    state.player.x = 135;
+    state.player.dir = 1;
+    state.cart.x = 225;
+    state.stones = [];
+    state.stoneTimer = 0.9;
+    state.bystanders = [
+      { x: 350, shouted: false, line: '“滚出去！别让屠夫的脏血弄脏石桥！”' },
+      { x: 520, shouted: false, line: '“五年前的火烧死了我弟弟！连死都不配入土！”' },
+      { x: 690, shouted: false, line: '“赏金猎人？收死人的黑钱，你跟他一样脏！”' }
+    ];
+    state.props = [];
+    updateStatusPills();
+    setCamera(0, 0, 1.04, 0);
+    setQuest('第二幕 · 旧鱼市石桥', '按住 [D / →] 推着沉重的灵车穿过石桥（承受沿途民怨冲击）');
+    setDirector('中景微晃跟拍 1.04x', '格雷：弯腰发力推车（移速-35%）', '玩法一【抬棺行进】：刻意放慢推车速度并叠加路人投石与咒骂，让“每一步都不轻松”转化为心理阻力。');
+    ui.exploreHint.classList.add('visible');
+    showToast('按住 D 键推动沉重的灵车过桥');
+  }
+
+  function triggerBridgeConfrontation() {
+    state.bridgeStage = 'confront';
+    state.player.pose = 'idle';
+    setQuest('第二幕 · 旧鱼市石桥', '处理遇难者遗孀玛莎与下城区民众的拦路对峙');
+    startDialogue([
+      {
+        speaker: '遗孀·玛莎',
+        action: '攥着半枚焦黑船锚徽章死死挡在车轮前，雨水顺着鬓角滑落',
+        text: '“停下！格雷大人，五年前是你抓住了这个畜生。今天你怎么反倒像条狗一样，帮他体面下葬？！”',
+        cam: [180, 15, 1.24, 58],
+        pose: 'idle',
+        director: ['压迫感推镜 1.24x · 人群剪影围拢', '玛莎死挡车轮 / 举起焦黑徽章', '引入具象受害者声音，防止后续真相让玩家忘记惨痛代价。']
+      },
+      {
+        speaker: '格雷（你）',
+        action: '握紧湿冷的木车把，雨水打在帽檐上',
+        text: '桥头挤满了举着木棍与碎石的码头工人。你要如何应对这场拦路？',
+        cam: [150, 14, 1.20, 58],
+        director: ['抉择定格镜头 1.20x', '等待玩家立场表态', '三种回应对应不同角色弧光，同时自然引出“棺木夹层破裂”的玩法转折。'],
+        choices: [
+          {
+            label: 'A. 【拔刀威慑】“让开。谁敢再往前一步，我就当他是来劫财的。”',
+            onPick: () => {
+              state.bridgeApproach = '拔刀威慑开路';
+              state.wrathLabel = '怨恨激化';
+              sfx.playSlash();
+              updateStatusPills();
+            },
+            followUp: [
+              {
+                speaker: '遗孀·玛莎',
+                action: '被人群拉扯后退，临走将手中铁锚狠狠砸在棺角',
+                text: '“原来英雄和屠夫，拿的都是同一副刀刃……呸！”',
+                sfx: () => { sfx.playWoodThud(); state.cam.shake = 10; state.cart.cracked = true; },
+                pose: 'draw'
+              },
+              {
+                speaker: '格雷（你）',
+                action: '低头望向被铁锚砸裂的棺底木缝，里面露出一截火漆封口',
+                text: '“等等……这口廉价松木棺材，底下竟然是双层暗格？”'
+              }
+            ]
+          },
+          {
+            label: 'B. 【冷声剖白】“我比你们任何人都恨他。但我要查清他临死前藏了什么。”',
+            onPick: () => {
+              state.bridgeApproach = '剖白恨意与求真';
+              state.wrathLabel = '狐疑退让';
+              updateStatusPills();
+            },
+            followUp: [
+              {
+                speaker: '遗孀·玛莎',
+                action: '颤抖着砸下一块鹅卵石，将棺盖边沿撬开一道裂口',
+                text: '“查吧！把那畜生藏着的脏东西全翻出来！别让我男人死得不明不白！”',
+                sfx: () => { sfx.playWoodThud(); state.cam.shake = 8; state.cart.cracked = true; }
+              },
+              {
+                speaker: '格雷（你）',
+                action: '借着桥头避雨棚的火盆微光，看向裂缝内露出的焦黑纸角',
+                text: '“……暗格里藏着东西。先把车推到避雨棚下看看。”'
+              }
+            ]
+          },
+          {
+            label: 'C. 【松手退半步】默许愤怒的民众朝棺木泄愤片刻',
+            onPick: () => {
+              state.bridgeApproach = '默许民众泄愤';
+              state.wrathLabel = '稍有缓和';
+              state.coffinHP = Math.max(60, state.coffinHP - 15);
+              updateStatusPills();
+            },
+            followUp: [
+              {
+                speaker: '下城区民众',
+                action: '几块石子与泥水狠狠砸在灰棺上，外层薄木应声剥落',
+                text: '“砸烂它！……等等，里面掉出什么纸片了？”',
+                sfx: () => { sfx.playWoodThud(); state.cam.shake = 12; state.cart.cracked = true; }
+              },
+              {
+                speaker: '遗孀·玛莎',
+                action: '喘着粗气停手，声音沙哑而空洞',
+                text: '“算了……打死人有什么用。滚吧，别把厄运留在这儿。”'
+              }
+            ]
+          }
+        ]
+      }
+    ], () => {
+      openInspectGameplay();
+    });
+  }
+
+  // --- GAMEPLAY 2: CLUE INSPECTION ---
+  const CLUES = [
+    {
+      title: '物证 01 ·《第三船坞封锁清剿令（焦残页）》',
+      body: '火烤卷曲的公文上，确实签着维克多·克劳斯冷硬的签名。但当你用匕首刮开底部被黑灰遮住的火漆——下面赫然叠压着另一枚印徽：灰港现任议长与航运商会的「双金锚纹章」。',
+      deduction: '【线索推演】当年的焚毁命令并非维克多一人独断。真正拍板封锁贫民区、以防黑雾波及富人港口的，是如今满口仁义的灰港议会。'
+    },
+    {
+      title: '物证 02 ·《圣蓟孤儿院匿名银票存根》',
+      body: '一叠用油布层层裹紧的汇款存根，起始日期恰好是第三船坞大火后的第七天。每隔三个月汇出一笔固定款项，署名只有一道墨水划痕。最末一行记录着一个收款孤儿的名字：「莉娜（三号码头幸存者，失语）」。',
+      deduction: '【线索推演】他没有忏悔，也没有乞求原谅，甚至从未对受助者留名——只是用最冷冰冰的账目方式，按月偿还自己欠下的债。'
+    },
+    {
+      title: '物证 03 ·《未寄出的遗书夹页》',
+      body: '字迹因病重而歪斜，墨水浸透纸背：“致亲手抓我的猎犬：别查我为什么放火，当年换你站我那个位置，你也得挑三百人还是三万人。去查谁把救命的滤毒炭换成了发霉煤渣——账本就在我枕头底下。”',
+      deduction: '【真相拼合】维克多至死仍是冷血的功利主义者。他不是好人，却把议会最致命的罪证塞进了这具棺材——等着宿敌亲手掀开。'
+    }
+  ];
+
+  function openInspectGameplay() {
+    sfx.init();
+    sfx.setRainLevel(0.038);
+    hideAllOverlays();
+    state.scene = 'inspect';
+    state.cart.cracked = true;
+    updateStatusPills();
+    setQuest('第二幕 · 避雨棚暗格检视', '点击棺木暗格中的 3 处物证，拼合五年前的真相');
+    setDirector('主观微距俯拍 · 景深虚化', '格雷：单膝跪地，以匕首挑开夹板', '玩法二【物证检视】：从室外喧嚣转入静谧推理，用玩家亲手发现的“认知撕裂”替代说教。');
+    ui.inspectModal.classList.add('visible');
+    refreshInspectUI();
+  }
+
+  function refreshInspectUI() {
+    const count = state.cluesFound.filter(Boolean).length;
+    ui.inspectProgress.textContent = `已发掘物证：${count} / 3`;
+    document.querySelectorAll('.clue-node').forEach(btn => {
+      const idx = Number(btn.dataset.clue);
+      btn.classList.toggle('found', state.cluesFound[idx]);
+    });
+    ui.btnInspectDone.disabled = count < 3;
+    ui.btnInspectDone.textContent = count < 3
+      ? `拼合全部物证后继续送葬 (${count}/3)`
+      : '收起账本 · 进入钟楼雨巷 ▸';
+  }
+
+  document.querySelectorAll('.clue-node').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.clue);
+      sfx.playPaper();
+      state.cluesFound[idx] = true;
+      const c = CLUES[idx];
+      ui.cluePaper.innerHTML = `<h3>${c.title}</h3><p>${c.body}</p><div class="clue-deduction">${c.deduction}</div>`;
+      refreshInspectUI();
+    });
+  });
+
+  ui.btnInspectDone.addEventListener('click', () => {
+    startAct3();
+  });
+
+  // --- ACT 3: CLOCKTOWER ALLEY COMBAT ---
+  function startAct3() {
+    sfx.init();
+    sfx.setRainLevel(0.08);
+    hideAllOverlays();
+    state.scene = 'act3';
+    state.player.x = 340;
+    state.player.dir = 1;
+    state.player.hp = 100;
+    state.player.pose = 'idle';
+    state.player.invuln = 0;
+    state.cart.x = 250;
+    state.cart.cracked = true;
+    state.combat = {
+      active: false,
+      wave: 1,
+      enemies: [],
+      particles: [],
+      smokeClouds: [],
+      smokeUnlocked: false,
+      smokeCd: 0,
+      huckX: 145,
+      huckVisible: false,
+      huckThrowAnim: 0,
+      bullets: []
+    };
+    updateStatusPills();
+    setQuest('第三幕 · 钟楼雨巷', '议会清道夫现身截杀！保护灵车并击退伏兵');
+
+    startDialogue([
+      {
+        speaker: '议会清道夫队长',
+        action: '从钟楼阴影中压出，高处狙击手亮起猩红瞄准光点',
+        text: '“把棺材和里面的账本交出来，猎人。议长大人很慷慨，没必要替一具死尸搭上命。”',
+        cam: [80, 10, 1.15, 52],
+        pose: 'draw',
+        director: ['纵深伏击构图 1.15x · 红线入画', '格雷拔刀护于灵车前', '节奏骤变：利用强烈讽刺感——“你竟然被迫拼命保护仇人的棺材”——引爆动作战斗。']
+      }
+    ], () => {
+      setCamera(0, 0, 1, 0);
+      ui.combatHud.classList.add('visible');
+      ui.smokeSlot.classList.remove('unlocked');
+      ui.smokeSlot.innerHTML = '<span class="key-cap">K</span>老兵烟雾援护（未解锁）';
+      state.combat.active = true;
+      spawnWave(1);
+      setDirector('战斗宽景视角 1.0x · 受击震屏', '实时近战斩击 / 翻滚无敌帧 / 灵车挡弹', '玩法三【掩体遭遇战】：红色瞄准线迫使玩家利用翻滚或灵车掩体博弈，打破纯叙事疲劳。');
+      showToast('第 1 波伏兵袭来！[J/左键] 斩击 · [Space] 翻滚 · 灵车可挡狙击');
+    });
+  }
+
+  function spawnWave(wave) {
+    state.combat.wave = wave;
+    if (wave === 1) {
+      state.combat.enemies = [
+        { type: 'bruiser', x: 760, y: GROUND_Y, hp: 70, maxHp: 70, dir: -1, state: 'chase', timer: 0, hitFlash: 0, stun: 0 },
+        { type: 'sniper', x: 985, y: GROUND_Y, hp: 50, maxHp: 50, dir: -1, state: 'aim', aimTimer: 2.3, hitFlash: 0, stun: 0 }
+      ];
+    } else if (wave === 2) {
+      // Scripted Veteran Huck Smoke Support Beat!
+      state.combat.huckVisible = true;
+      state.combat.huckThrowAnim = 1.4;
+      state.slowMo = 0.35;
+      setTimeout(() => { state.slowMo = 1; }, 480);
+      sfx.playSmoke();
+      spawnSmokeCloud(560, GROUND_Y - 30);
+      state.combat.smokeUnlocked = true;
+      state.combat.smokeCd = 0;
+      ui.smokeSlot.classList.add('unlocked');
+      ui.smokeSlot.innerHTML = '<span class="key-cap">K</span>灰雾遮蔽（就绪！）';
+      setDirector('0.4s 微慢镜 · 高台横摇镜头', '瘸腿老兵哈克高台掷出烟雾弹', '战中无缝叙事演出：无需切黑屏即可引出旧部角色，并赋予玩家全新战术技能！');
+      showToast('高台老兵掷出烟雾弹！解锁技能 [K] 灰雾遮蔽');
+
+      state.combat.enemies = [
+        { type: 'bruiser', x: 690, y: GROUND_Y, hp: 75, maxHp: 75, dir: -1, state: 'chase', timer: 0, hitFlash: 0, stun: 1.6 },
+        { type: 'bruiser', x: 850, y: GROUND_Y, hp: 75, maxHp: 75, dir: -1, state: 'chase', timer: 0, hitFlash: 0, stun: 1.2 },
+        { type: 'sniper', x: 1015, y: GROUND_Y, hp: 55, maxHp: 55, dir: -1, state: 'aim', aimTimer: 2.6, hitFlash: 0, stun: 1.5 }
+      ];
+    }
+  }
+
+  function spawnSmokeCloud(x, y) {
+    state.combat.smokeClouds.push({ x, y, r: 165, life: 5.5, maxLife: 5.5 });
+  }
+
+  function triggerPostCombatDialogue() {
+    state.combat.active = false;
+    ui.combatHud.classList.remove('visible');
+    state.player.pose = 'idle';
+    setQuest('第三幕 · 钟楼雨巷', '与出手相助的瘸腿老兵哈克对话');
+    startDialogue([
+      {
+        speaker: '瘸腿老兵·哈克',
+        action: '拄着铁拐从石阶一瘸一拐走下，胸口别着褪色的旧防火队徽章',
+        text: '“咳咳……身手还是那么狠啊，格雷。别误会，我不是来替长官求情的。”',
+        cam: [-110, 12, 1.2, 56],
+        director: ['战后呼吸缓镜 1.2x', '老兵拄拐现身 / 格雷收刀喘息', '高强度战斗后立即回收情绪，抛出全剧最核心的性格反转（非洗白）。']
+      },
+      {
+        speaker: '格雷（你）',
+        action: '甩去刀刃雨水，目光冷峻地看向老兵',
+        text: '“维克多明明有你们这些旧部，为什么偏要花三百银马克雇我这个最恨他的人来抬棺？”',
+        cam: [-70, 12, 1.24, 56]
+      },
+      {
+        speaker: '瘸腿老兵·哈克',
+        action: '苦笑着轻拍灰棺木板，声音低沉沙哑',
+        text: '“我们这些旧部早就被议会盯死了，活不过三条街。长官临死前说——这城里只有恨透了他的人，才不会被议会买通，也才会为了亲手钉死他的罪，把这口棺材一步步抬到终点。”',
+        cam: [-90, 10, 1.28, 56],
+        director: ['特写推镜 1.28x · 灰棺入前景', '老兵轻拍棺木苦笑', '核心高光台词：维克多至死都在布局，他连自己的尸骨和宿敌的恨意都算进了棋盘。']
+      },
+      {
+        speaker: '瘸腿老兵·哈克',
+        action: '朝前方雾气弥漫的公墓方向抬了抬下巴',
+        text: '“他从来没指望你原谅他。前面就是灰烬公墓了……账本怎么处置，轮到你这个活人说了算。”',
+        cam: [0, 0, 1.08, 56]
+      }
+    ], () => {
+      startAct4();
+    });
+  }
+
+  // --- ACT 4: ASHEN CEMETERY & TRIPLE RITUAL ENDING ---
+  function startAct4() {
+    sfx.init();
+    sfx.setRainLevel(0.055);
+    hideAllOverlays();
+    state.scene = 'act4';
+    state.player.x = 340;
+    state.player.dir = 1;
+    state.player.pose = 'idle';
+    state.cart.x = 560;
+    state.cart.cracked = true;
+    state.cart.hasFlower = false;
+    state.cart.burning = false;
+    state.cemetery = {
+      phase: 'silent',
+      timer: 0,
+      linaX: 930,
+      linaPose: 'walk',
+      envoyX: 1030,
+      envoyVisible: false,
+      bellSwing: 0,
+      bellAngle: 0,
+      fireParticles: [],
+      selectedEnding: null
+    };
+    state.props = [
+      { id: 'bell', x: 185, label: '[E] 拉响生锈旧丧钟 · 公开账本（结局A）', primary: true },
+      { id: 'burn', x: 560, label: '[E] 焚毁账本合棺 · 独自吞暗（结局B）', primary: true },
+      { id: 'leave', x: 960, label: '[E] 放下银袋离去 · 不予宽恕（结局C）', primary: true }
+    ];
+    updateStatusPills();
+    setQuest('第四幕 · 灰烬公墓', '静观雨夜公墓中的意外访客');
+    setCamera(20, -15, 1.08, 68);
+    setDirector('全景定机位长镜头（10秒无台词）', '哑巴孤儿女孩莉娜踏泥走近 → 下跪献白蓟花 → 抬头直视 → 退入雾中', '情感核爆点：完全抽空对白，不洗白不煽情，仅用具体生命的微小回响制造震撼留白。');
+    ui.caption.textContent = '雨声渐缓。一名赤脚的瘦小女孩从公墓泥雾中缓缓走来……';
+    ui.caption.classList.add('show');
+  }
+
+  function triggerEnvoyConfrontation() {
+    state.cemetery.phase = 'envoy';
+    state.cemetery.envoyVisible = true;
+    ui.caption.classList.remove('show');
+    startDialogue([
+      {
+        speaker: '议会特使·霍恩',
+        action: '撑着黑丝绸伞停在铁门内侧，皮鞋纤尘不染',
+        text: '“令人动容的一幕，格雷先生。但这本账本一旦公开，下城区明天就会燃起新的大火——死的人，不会比五年前少。”',
+        cam: [110, 6, 1.18, 56],
+        director: ['冷暖对峙构图 1.18x', '特使撑黑伞站立 / 格雷凝视白蓟花', '终局道德困境落地：公开真相有真实代价，焚书维稳则沦为共谋，避免单向度正确答案。']
+      },
+      {
+        speaker: '议会特使·霍恩',
+        action: '从大衣内袋取出一张空白特赦令与双倍汇票',
+        text: '“烧了它，合上棺材，灰港明天依然体面，而你后半生衣食无忧。或者……你也可以去拉响那口生锈的破钟。选吧。”',
+        cam: [40, 0, 1.05, 56]
+      }
+    ], () => {
+      state.cemetery.phase = 'choose';
+      setCamera(0, 0, 1, 0);
+      setQuest('终局仪式 · 灰烬公墓', '亲自走向场景中的三处仪式物，按 [E] 或点击做出你的最终抉择');
+      setDirector('宽银幕自由定格 1.0x', '玩家亲自走位触发物理仪式', '玩法四【空间仪式抉择】：用脚步与动作取代冰冷弹窗按钮，赋予道德选择沉重的物理实感。');
+      ui.exploreHint.classList.add('visible');
+      showToast('向左走：敲响旧钟 ｜ 居中：焚毁账本 ｜ 向右走：转身离去');
+    });
+  }
+
+  function triggerEnding(choiceId) {
+    state.cemetery.phase = 'ritual';
+    state.cemetery.selectedEnding = choiceId;
+    ui.exploreHint.classList.remove('visible');
+
+    if (choiceId === 'bell') {
+      state.player.x = 205;
+      state.player.pose = 'pull';
+      state.cemetery.bellSwing = 1.4;
+      sfx.playBell();
+      setCamera(-220, -65, 1.16, 72);
+      setDirector('仰拍拉升镜头（Crane Up）', '格雷双手紧握湿冷钟索猛力下拉', '听觉与视觉共振：一声迟到五年的沉重丧钟，既不为洗白，也不容共谋者安眠。');
+      ui.caption.textContent = '“铛————” 生锈的丧钟撕裂了灰港死寂的雨夜。';
+      ui.caption.classList.add('show');
+    } else if (choiceId === 'burn') {
+      state.player.x = 510;
+      state.player.dir = 1;
+      state.player.pose = 'kneel';
+      state.cart.burning = true;
+      sfx.playFire();
+      setCamera(10, 20, 1.32, 72);
+      setDirector('火光特写推镜 1.32x · 照亮半边脸', '格雷引燃提灯火苗投入账本', '极冷酷的宿命回环：你选择了维克多最擅长的功利逻辑，亲手接过了他的黑暗。');
+      ui.caption.textContent = '账本在灰棺前化作橘红余烬，火光照亮了你冷峻的侧脸。';
+      ui.caption.classList.add('show');
+    } else {
+      state.player.x = 890;
+      state.player.dir = 1;
+      state.player.pose = 'walk';
+      sfx.playWoodThud();
+      setCamera(160, 0, 1.08, 72);
+      setDirector('固定长镜头目送背影 · 渐暗', '格雷将银袋抛落泥地，背身走入浓雾', '克制而有力的第三条路：拒绝被死人利用，也拒绝被活人收买。');
+      ui.caption.textContent = '你将三百银马克扔回泥坑，账本留在白蓟花旁，独自走入雨幕。';
+      ui.caption.classList.add('show');
+    }
+
+    setTimeout(() => showEndingCard(choiceId), 3200);
+  }
+
+  const ENDINGS = {
+    bell: {
+      tag: '结局 A · 正义与动荡',
+      title: '《迟到的钟声》',
+      choiceLabel: '敲响丧钟 · 公开账本',
+      body: '次日清晨，灰港所有报童都在大声叫卖印有双金锚火漆影印件的号外。议长官邸被愤怒的码头工人团团围住，风暴再度席卷灰港。没有人因此原谅“封港屠夫”维克多·克劳斯——他的墓碑上依然没有名字。但人们终于记住了，在那场吞噬三百条性命的大火里，点火的从来不止一双手。',
+      note: '【策划设计意图复盘】此结局回应“拒绝洗白，但还原共谋”的主题立意。敲响丧钟不是为反派歌功颂德，而是终结虚假的体面。'
+    },
+    burn: {
+      tag: '结局 B · 宿命与共谋',
+      title: '《灰烬之下》',
+      choiceLabel: '合棺焚书 · 独自吞暗',
+      body: '账本烧尽时，霍恩满意地收起雨伞离去。灰港迎来了风平浪静的清晨，码头重新响起货轮汽笛，没有发生新的流血与骚乱。只是你拒绝了霍恩的汇票，默默将那朵白蓟花埋进坟头湿土。雨停时你忽然明白——维克多在棺材里笑了，因为你刚刚做出了和他五年前一模一样的抉择。',
+      note: '【策划设计意图复盘】极具悲剧张力的“屠龙者审视深渊”结局。让玩家亲手体验反派当年功利抉择的沉重感，形成强叙事闭环。'
+    },
+    leave: {
+      tag: '结局 C · 疏离与清醒',
+      title: '《不予宽恕》',
+      choiceLabel: '弃棺离去 · 账本留予莉娜',
+      body: '你既没有拉响丧钟，也没有替议会毁灭证据。你把沾泥的银袋扔在墓碑前，把装有账本的油布包放在了白蓟花旁边——或许明天哑巴女孩会捡走它，或许它会被暴雨泡烂在泥里。走到公墓铁门外时，你最后回头看了一眼那口无名灰棺，低声说道：“我来这里，只是为了确认你真的死了。”',
+      note: '【策划设计意图复盘】尊重不愿被任何一方道德绑架的玩家。将叙事主权交还给玩家自我意志，留出悠长冷冽的余韵。'
+    }
+  };
+
+  function showEndingCard(id) {
+    state.scene = 'ending';
+    ui.caption.classList.remove('show');
+    const data = ENDINGS[id];
+    document.getElementById('end-tag').textContent = data.tag;
+    document.getElementById('end-title').textContent = data.title;
+    document.getElementById('end-body').textContent = data.body;
+    document.getElementById('stat-bridge').textContent = state.bridgeApproach;
+    document.getElementById('stat-coffin').textContent = Math.round(state.coffinHP) + '%';
+    document.getElementById('stat-choice').textContent = data.choiceLabel;
+    document.getElementById('end-design-note').textContent = data.note;
+    ui.endingScreen.classList.add('visible');
+  }
+
+  /* =========================================================
+   * 6. INTERACTION & COMBAT LOGIC
+   * ========================================================= */
+  function triggerInteract() {
+    if (state.dialogue.active) {
+      advanceDialogue();
+      return;
+    }
+    if (state.scene === 'act1') {
+      const p = findNearestProp(95);
+      if (!p) return;
+      if (p.id === 'poster') {
+        sfx.playPaper();
+        startDialogue([{
+          speaker: '环境检视 · 旧缉拿令',
+          action: '纸角卷曲，墨迹被雨水洇开',
+          text: '“悬赏缉拿前检疫总长维克多·克劳斯——罪名：纵火焚毁第三船坞、强扣商船粮药。署名：灰港议会。”（下方有人用红漆潦草涂着两个字：屠夫）'
+        }], () => ui.exploreHint.classList.add('visible'));
+      } else if (p.id === 'tag') {
+        sfx.playWoodThud();
+        startDialogue([{
+          speaker: '环境检视 · 染血检疫铁牌',
+          action: '铁牌背面刻着细小划痕',
+          text: '这是维克多生前佩戴的黄铜牌，上面用刀尖刻着一串数字：“317”——恰好是五年前第三船坞遇难者的准确人数。'
+        }], () => ui.exploreHint.classList.add('visible'));
+      } else if (p.id === 'cart') {
+        sfx.playWoodThud();
+        startAct2();
+      }
+    } else if (state.scene === 'act4' && state.cemetery.phase === 'choose') {
+      const p = findNearestProp(105);
+      if (!p) return;
+      triggerEnding(p.id);
+    }
+  }
+
+  function findNearestProp(maxDist) {
+    let best = null, bestD = maxDist;
+    for (const pr of state.props) {
+      const d = Math.abs(state.player.x - pr.x);
+      if (d < bestD) { bestD = d; best = pr; }
+    }
+    return best;
+  }
+
+  function playerAttack() {
+    const pl = state.player;
+    if (!state.combat.active || pl.attackCd > 0 || pl.rollTimer > 0) return;
+    pl.attackTimer = 0.24;
+    pl.attackCd = 0.34;
+    pl.pose = 'slash';
+    sfx.playSlash();
+
+    const reach = 105;
+    let hitAny = false;
+    for (const e of state.combat.enemies) {
+      const dx = e.x - pl.x;
+      if (Math.sign(dx) === pl.dir || Math.abs(dx) < 35) {
+        if (Math.abs(dx) <= reach) {
+          const dmg = e.stun > 0 ? 38 : 26;
+          e.hp -= dmg;
+          e.hitFlash = 0.16;
+          e.x += pl.dir * 26;
+          e.stun = Math.max(e.stun, 0.22);
+          hitAny = true;
+          spawnSparks(e.x, e.y - 52, '#f0c373', 10);
+        }
+      }
+    }
+    if (hitAny) {
+      sfx.playHit();
+      state.hitstop = 0.045;
+      state.cam.shake = 7;
+    }
+  }
+
+  function playerRoll() {
+    const pl = state.player;
+    if (!state.combat.active || pl.rollCd > 0) return;
+    pl.rollTimer = 0.32;
+    pl.rollCd = 0.72;
+    pl.invuln = 0.36;
+    pl.pose = 'roll';
+    const moveDir = state.keys['KeyA'] || state.keys['ArrowLeft'] ? -1 :
+                    (state.keys['KeyD'] || state.keys['ArrowRight'] ? 1 : pl.dir);
+    pl.dir = moveDir;
+    pl.vx = moveDir * 520;
+    spawnSparks(pl.x, pl.y - 10, '#8ba3b5', 6);
+  }
+
+  function useSmokeSkill() {
+    if (!state.combat.active || !state.combat.smokeUnlocked || state.combat.smokeCd > 0) return;
+    state.combat.smokeCd = 9.0;
+    sfx.playSmoke();
+    spawnSmokeCloud(state.player.x + state.player.dir * 130, GROUND_Y - 25);
+    for (const e of state.combat.enemies) {
+      if (Math.abs(e.x - (state.player.x + state.player.dir * 130)) < 210) {
+        e.stun = Math.max(e.stun, 2.4);
+      }
+    }
+    showToast('灰雾遮蔽生效：敌方视野受阻且陷入破防！');
+  }
+
+  function spawnSparks(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 70 + Math.random() * 190;
+      state.combat.particles.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40,
+        life: 0.25 + Math.random() * 0.25, color
+      });
+    }
+  }
+
+  /* =========================================================
+   * 7. MAIN UPDATE LOOP
+   * ========================================================= */
+  function update(rawDt) {
+    if (state.hitstop > 0) {
+      state.hitstop -= rawDt;
+      return;
+    }
+    const dt = Math.min(rawDt, 0.05) * state.slowMo;
+    state.dt = dt;
+    state.time += dt;
+
+    // Smooth camera interpolation
+    const c = state.cam;
+    c.x += (c.targetX - c.x) * Math.min(1, dt * 5);
+    c.y += (c.targetY - c.y) * Math.min(1, dt * 5);
+    c.zoom += (c.targetZoom - c.zoom) * Math.min(1, dt * 4.5);
+    c.letterbox += (c.targetLetterbox - c.letterbox) * Math.min(1, dt * 5);
+    if (c.shake > 0) c.shake = Math.max(0, c.shake - rawDt * 28);
+
+    // Rain & fog
+    const rainMult = state.scene === 'act3' ? 1.35 : (state.scene === 'act4' ? 0.72 : 1);
+    for (const r of state.rain) {
+      r.x -= r.speed * 0.22 * dt * rainMult;
+      r.y += r.speed * dt * rainMult;
+      if (r.y > H) { r.y = -20; r.x = Math.random() * (W + 220); }
+    }
+    for (const f of state.fog) {
+      f.x -= f.speed * dt;
+      if (f.x + f.r < -60) f.x = W + f.r + 40;
+    }
+
+    const pl = state.player;
+    const left = state.keys['KeyA'] || state.keys['ArrowLeft'];
+    const right = state.keys['KeyD'] || state.keys['ArrowRight'];
+
+    // --- ACT 1 EXPLORE ---
+    if (state.scene === 'act1' && !state.dialogue.active) {
+      let mv = 0;
+      if (left) mv -= 1;
+      if (right) mv += 1;
+      pl.x = Math.max(90, Math.min(820, pl.x + mv * 210 * dt));
+      if (mv !== 0) { pl.dir = mv; pl.pose = 'walk'; } else { pl.pose = 'idle'; }
+    }
+
+    // --- ACT 2 BRIDGE PUSH ---
+    if (state.scene === 'act2' && state.bridgeStage === 'push') {
+      if (right) {
+        const pushSpeed = 128; // weighted heavy feel
+        pl.x += pushSpeed * dt;
+        state.cart.x = pl.x + 92;
+        state.cart.wheelAngle += pushSpeed * dt * 0.045;
+        pl.dir = 1;
+        pl.pose = 'push';
+        state.cam.shake = Math.max(state.cam.shake, 1.0);
+      } else if (left && pl.x > 110) {
+        pl.x -= 90 * dt;
+        state.cart.x = pl.x + 92;
+        state.cart.wheelAngle -= 90 * dt * 0.045;
+        pl.pose = 'walk';
+      } else {
+        pl.pose = 'idle';
+      }
+
+      // Bystander shouts & stone throws
+      for (const b of state.bystanders) {
+        if (!b.shouted && state.cart.x > b.x - 110) {
+          b.shouted = true;
+          showToast(b.line);
+        }
+      }
+      state.stoneTimer -= dt;
+      if (state.stoneTimer <= 0 && state.cart.x > 250 && state.cart.x < 780) {
+        state.stoneTimer = 1.35 + Math.random() * 0.85;
+        state.stones.push({
+          x: state.cart.x + 120 + Math.random() * 140,
+          y: 230 + Math.random() * 40,
+          vx: -190 - Math.random() * 80,
+          vy: -60,
+          hit: false
+        });
+      }
+      for (let i = state.stones.length - 1; i >= 0; i--) {
+        const st = state.stones[i];
+        st.x += st.vx * dt;
+        st.y += st.vy * dt;
+        st.vy += 520 * dt;
+        if (!st.hit && Math.abs(st.x - state.cart.x) < 55 && st.y > GROUND_Y - 82) {
+          st.hit = true;
+          sfx.playWoodThud();
+          state.cam.shake = 5;
+          state.cart.hitFlash = 0.18;
+          state.coffinHP = Math.max(70, state.coffinHP - 3);
+          updateStatusPills();
+        }
+        if (st.y > GROUND_Y + 20) state.stones.splice(i, 1);
+      }
+
+      if (state.cart.x >= 775) {
+        triggerBridgeConfrontation();
+      }
+    }
+
+    // --- ACT 3 COMBAT ---
+    if (state.scene === 'act3' && state.combat.active) {
+      if (pl.attackTimer > 0) pl.attackTimer -= dt;
+      if (pl.attackCd > 0) pl.attackCd -= dt;
+      if (pl.rollCd > 0) pl.rollCd -= dt;
+      if (pl.invuln > 0) pl.invuln -= dt;
+      if (pl.hurtFlash > 0) pl.hurtFlash -= dt;
+      if (state.cart.hitFlash > 0) state.cart.hitFlash -= dt;
+
+      if (state.combat.smokeCd > 0) {
+        state.combat.smokeCd = Math.max(0, state.combat.smokeCd - dt);
+        if (state.combat.smokeUnlocked) {
+          ui.smokeSlot.innerHTML = state.combat.smokeCd > 0
+            ? `<span class="key-cap">K</span>灰雾遮蔽 (${Math.ceil(state.combat.smokeCd)}s)`
+            : `<span class="key-cap">K</span>灰雾遮蔽（就绪！）`;
+        }
+      }
+
+      if (pl.rollTimer > 0) {
+        pl.rollTimer -= dt;
+        pl.x = Math.max(120, Math.min(1040, pl.x + pl.vx * dt));
+      } else {
+        let mv = 0;
+        if (left) mv -= 1;
+        if (right) mv += 1;
+        pl.x = Math.max(120, Math.min(1040, pl.x + mv * 270 * dt));
+        if (mv !== 0) pl.dir = mv;
+        if (pl.attackTimer <= 0) pl.pose = mv !== 0 ? 'walk' : 'idle';
+      }
+
+      // Smoke clouds update
+      for (let i = state.combat.smokeClouds.length - 1; i >= 0; i--) {
+        state.combat.smokeClouds[i].life -= dt;
+        if (state.combat.smokeClouds[i].life <= 0) state.combat.smokeClouds.splice(i, 1);
+      }
+
+      // Enemies AI
+      for (let i = state.combat.enemies.length - 1; i >= 0; i--) {
+        const e = state.combat.enemies[i];
+        if (e.hitFlash > 0) e.hitFlash -= dt;
+        if (e.hp <= 0) {
+          spawnSparks(e.x, e.y - 45, '#d4ae6a', 14);
+          state.combat.enemies.splice(i, 1);
+          continue;
+        }
+        if (e.stun > 0) {
+          e.stun -= dt;
+          continue;
+        }
+        const inSmoke = state.combat.smokeClouds.some(sc => Math.abs(e.x - sc.x) < sc.r);
+        e.dir = pl.x < e.x ? -1 : 1;
+
+        if (e.type === 'bruiser') {
+          const dist = Math.abs(pl.x - e.x);
+          if (e.state === 'windup') {
+            e.timer -= dt;
+            if (e.timer <= 0) {
+              if (Math.abs(pl.x - e.x) < 88 && pl.invuln <= 0) {
+                damagePlayer(16);
+              }
+              e.state = 'recover';
+              e.timer = 0.7;
+            }
+          } else if (e.state === 'recover') {
+            e.timer -= dt;
+            if (e.timer <= 0) e.state = 'chase';
+          } else {
+            const spd = inSmoke ? 55 : 135;
+            if (dist > 64) {
+              e.x += Math.sign(pl.x - e.x) * spd * dt;
+            } else {
+              e.state = 'windup';
+              e.timer = 0.52;
+            }
+          }
+        } else if (e.type === 'sniper') {
+          if (inSmoke) {
+            e.aimTimer = Math.min(2.8, e.aimTimer + dt * 0.5);
+          } else {
+            e.aimTimer -= dt;
+            if (e.aimTimer <= 0) {
+              sfx.playShot();
+              state.cam.shake = 6;
+              // Check cover: if player is behind cart (left of cart while sniper is right)
+              const playerBehindCart = (pl.x <= state.cart.x + 28 && pl.x >= state.cart.x - 115 && e.x > state.cart.x);
+              if (playerBehindCart) {
+                state.coffinHP = Math.max(10, state.coffinHP - 10);
+                state.cart.hitFlash = 0.25;
+                sfx.playWoodThud();
+                spawnSparks(state.cart.x + 40, GROUND_Y - 56, '#e5a94c', 12);
+                showToast('灵车掩体挡下了狙击子弹！（棺木受损）');
+                updateStatusPills();
+              } else if (pl.invuln <= 0) {
+                damagePlayer(22);
+              } else {
+                showToast('完美翻滚闪避狙击！');
+              }
+              e.aimTimer = 3.2;
+            }
+          }
+        }
+      }
+
+      // Particles
+      for (let i = state.combat.particles.length - 1; i >= 0; i--) {
+        const pt = state.combat.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += 380 * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) state.combat.particles.splice(i, 1);
+      }
+
+      // Update combat HUD
+      ui.barHp.style.width = `${Math.max(0, pl.hp)}%`;
+      ui.txtHp.textContent = Math.max(0, Math.round(pl.hp));
+      ui.barCart.style.width = `${Math.max(0, state.coffinHP)}%`;
+      ui.txtCart.textContent = `${Math.max(0, Math.round(state.coffinHP))}%`;
+
+      if (pl.hp <= 0 || state.coffinHP <= 0) {
+        state.combat.active = false;
+        ui.retryReason.textContent = pl.hp <= 0 ? '你在雨巷伏击中倒下了' : '灵车被彻底摧毁，账本焚毁于乱火中';
+        ui.retryOverlay.classList.add('visible');
+      } else if (state.combat.enemies.length === 0) {
+        if (state.combat.wave === 1) {
+          spawnWave(2);
+        } else {
+          triggerPostCombatDialogue();
+        }
+      }
+    }
+
+    // --- ACT 4 CEMETERY ---
+    if (state.scene === 'act4') {
+      const cem = state.cemetery;
+      if (cem.phase === 'silent') {
+        cem.timer += dt;
+        if (cem.timer < 3.6) {
+          cem.linaX = 930 - (cem.timer / 3.6) * 290; // walks to x=640 beside coffin
+          cem.linaPose = 'walk';
+        } else if (cem.timer < 6.0) {
+          cem.linaPose = 'kneel';
+          if (cem.timer > 4.6 && !state.cart.hasFlower) {
+            state.cart.hasFlower = true;
+            ui.caption.textContent = '她在裂开的灰棺上，轻轻放下一朵沾着泥点的白蓟花。';
+          }
+        } else if (cem.timer < 7.6) {
+          cem.linaPose = 'look';
+          ui.caption.textContent = '她抬头静静望了你两秒——没有一句台词，也没有哭泣。';
+        } else if (cem.timer < 10.0) {
+          cem.linaPose = 'leave';
+          cem.linaX += 115 * dt;
+        } else {
+          triggerEnvoyConfrontation();
+        }
+      } else if (cem.phase === 'choose') {
+        let mv = 0;
+        if (left) mv -= 1;
+        if (right) mv += 1;
+        pl.x = Math.max(145, Math.min(990, pl.x + mv * 215 * dt));
+        if (mv !== 0) { pl.dir = mv; pl.pose = 'walk'; } else { pl.pose = 'idle'; }
+      } else if (cem.phase === 'ritual') {
+        if (cem.bellSwing > 0.01) {
+          cem.bellSwing *= (1 - dt * 0.4);
+          cem.bellAngle = Math.sin(state.time * 4.5) * cem.bellSwing * 0.42;
+        }
+        if (state.cart.burning && Math.random() < 0.65) {
+          cem.fireParticles.push({
+            x: state.cart.x - 15 + Math.random() * 55,
+            y: GROUND_Y - 72,
+            vx: (Math.random() - 0.5) * 35,
+            vy: -55 - Math.random() * 75,
+            life: 0.6 + Math.random() * 0.5,
+            size: 5 + Math.random() * 7
+          });
+        }
+        for (let i = cem.fireParticles.length - 1; i >= 0; i--) {
+          const fp = cem.fireParticles[i];
+          fp.x += fp.vx * dt;
+          fp.y += fp.vy * dt;
+          fp.life -= dt;
+          if (fp.life <= 0) cem.fireParticles.splice(i, 1);
+        }
+        if (cem.selectedEnding === 'leave') {
+          pl.x += 58 * dt;
+        }
+      }
+    }
+  }
+
+  function damagePlayer(amount) {
+    state.player.hp = Math.max(0, state.player.hp - amount);
+    state.player.hurtFlash = 0.25;
+    state.player.invuln = 0.55;
+    state.cam.shake = 10;
+    sfx.playHit();
+  }
+
+  /* =========================================================
+   * 8. CINEMATIC 2.5D CANVAS RENDERER
+   * ========================================================= */
+  function draw() {
+    ctx.save();
+    // Apply camera zoom, pan & shake
+    const sx = (Math.random() - 0.5) * state.cam.shake;
+    const sy = (Math.random() - 0.5) * state.cam.shake;
+    ctx.translate(W / 2 + sx, H / 2 + sy);
+    ctx.scale(state.cam.zoom, state.cam.zoom);
+    ctx.translate(-W / 2 - state.cam.x, -H / 2 - state.cam.y);
+
+    // 1. Background Sky & Architecture per Scene
+    drawEnvironment();
+
+    // 2. Scene Entities
+    if (state.scene === 'title') {
+      drawCart(540, GROUND_Y, false);
+      drawCharacter(415, GROUND_Y, 1, 'idle', '#141921', '#d4ae6a', true);
+    } else if (state.scene === 'act1') {
+      // Blind Notary at left table
+      drawNotary(380, GROUND_Y);
+      drawCart(state.cart.x, GROUND_Y, true);
+      drawCharacter(state.player.x, GROUND_Y, state.player.dir, state.player.pose, '#151b24', '#d4ae6a', true);
+      drawProps();
+    } else if (state.scene === 'act2' || state.scene === 'inspect') {
+      drawBridgeCrowd();
+      drawCart(state.cart.x, GROUND_Y, true);
+      drawCharacter(state.player.x, GROUND_Y, state.player.dir, state.player.pose, '#151b24', '#d4ae6a', true);
+      // Stones in flight
+      ctx.fillStyle = '#6c737c';
+      for (const st of state.stones) {
+        ctx.beginPath(); ctx.arc(st.x, st.y, 4.5, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (state.scene === 'act3') {
+      if (state.combat.huckVisible) {
+        // Huck on balcony or downstairs
+        const hy = state.combat.active ? 320 : GROUND_Y;
+        const hx = state.combat.active ? 140 : 210;
+        drawHuck(hx, hy);
+      }
+      drawCart(state.cart.x, GROUND_Y, true);
+      drawCharacter(state.player.x, GROUND_Y, state.player.dir, state.player.pose, '#151b24', '#d4ae6a', true, state.player.hurtFlash > 0);
+      drawCombatEnemies();
+      drawCombatFX();
+    } else if (state.scene === 'act4' || state.scene === 'ending') {
+      drawBellTower(185, GROUND_Y);
+      drawCart(state.cart.x, GROUND_Y, true);
+      // Grave pit
+      ctx.fillStyle = '#07090c';
+      ctx.fillRect(635, GROUND_Y - 4, 150, 18);
+      ctx.strokeStyle = '#3d3328';
+      ctx.strokeRect(635, GROUND_Y - 4, 150, 18);
+
+      // Lina during silent sequence
+      if (state.cemetery.phase === 'silent' || (state.cemetery.phase === 'envoy' && state.cemetery.linaX < 1080)) {
+        drawLina(state.cemetery.linaX, GROUND_Y, state.cemetery.linaPose);
+      }
+      // Envoy Horne
+      if (state.cemetery.envoyVisible) {
+        drawEnvoy(state.cemetery.envoyX, GROUND_Y);
+      }
+      drawCharacter(state.player.x, GROUND_Y, state.player.dir, state.player.pose, '#151b24', '#d4ae6a', true);
+      if (state.cemetery.phase === 'choose') drawProps();
+
+      // Fire particles for Ending B
+      for (const fp of state.cemetery.fireParticles) {
+        ctx.fillStyle = `rgba(245, ${120 + Math.random()*80}, 45, ${fp.life})`;
+        ctx.beginPath(); ctx.arc(fp.x, fp.y, fp.size * fp.life, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // 3. Drifting Harbor Fog & Slanted Rain
+    drawWeather();
+    ctx.restore();
+
+    // 4. Vignette & Cinematic Letterbox Bars (screen space)
+    const vig = ctx.createRadialGradient(W/2, H/2, H*0.32, W/2, H/2, W*0.64);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(4,6,9,0.68)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    if (state.cam.letterbox > 0.5) {
+      ctx.fillStyle = '#05070a';
+      ctx.fillRect(0, 0, W, state.cam.letterbox);
+      ctx.fillRect(0, H - state.cam.letterbox, W, state.cam.letterbox);
+    }
+  }
+
+  function drawEnvironment() {
+    // Sky gradient varies by act (dusk -> dark storm -> deep midnight)
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    if (state.scene === 'act1') {
+      grad.addColorStop(0, '#141a22');
+      grad.addColorStop(1, '#1e2226');
+    } else if (state.scene === 'act2' || state.scene === 'inspect') {
+      grad.addColorStop(0, '#161f29');
+      grad.addColorStop(0.65, '#25313d');
+      grad.addColorStop(1, '#13181f');
+    } else if (state.scene === 'act3') {
+      grad.addColorStop(0, '#0b1017');
+      grad.addColorStop(1, '#18212b');
+    } else {
+      grad.addColorStop(0, '#080c12');
+      grad.addColorStop(0.7, '#121a24');
+      grad.addColorStop(1, '#0c1014');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(-100, -100, W + 200, H + 200);
+
+    // Distant Ashport Harbor Silhouettes
+    ctx.fillStyle = 'rgba(11, 15, 21, 0.72)';
+    const buildings = [[40,260,110,250],[170,210,90,300],[290,290,140,220],[480,180,75,330],[600,250,150,260],[800,200,95,310],[940,240,140,270]];
+    for (const b of buildings) {
+      ctx.fillRect(b[0], b[1], b[2], b[3]);
+    }
+
+    // Scene-specific architecture
+    if (state.scene === 'act1') {
+      // Mortuary wooden beams & warm hanging lamp
+      ctx.fillStyle = '#181411';
+      ctx.fillRect(0, 0, W, 110);
+      ctx.fillRect(60, 100, 26, GROUND_Y - 100);
+      ctx.fillRect(880, 100, 26, GROUND_Y - 100);
+      // Warm oil lamp glow
+      const lg = ctx.createRadialGradient(380, 220, 10, 380, 300, 280);
+      lg.addColorStop(0, 'rgba(235, 174, 82, 0.34)');
+      lg.addColorStop(1, 'rgba(235, 174, 82, 0)');
+      ctx.fillStyle = lg;
+      ctx.fillRect(80, 100, 620, 420);
+      // Notary table & poster on wall
+      ctx.fillStyle = '#2d231b';
+      ctx.fillRect(340, GROUND_Y - 46, 95, 46);
+      ctx.fillStyle = '#b9a88a';
+      ctx.fillRect(166, 330, 28, 36); // wanted poster
+      ctx.fillStyle = '#8b3a3a';
+      ctx.fillRect(172, 344, 16, 4);
+    } else if (state.scene === 'act2' || state.scene === 'inspect') {
+      // Stone Bridge arches & iron lanterns
+      ctx.fillStyle = '#1c242d';
+      ctx.fillRect(0, GROUND_Y - 36, W, 36);
+      for (let x = 80; x < W; x += 170) {
+        ctx.fillStyle = '#2a333e';
+        ctx.fillRect(x, GROUND_Y - 95, 14, 95);
+        // Streetlight glow
+        const g = ctx.createRadialGradient(x + 7, GROUND_Y - 98, 4, x + 7, GROUND_Y - 98, 125);
+        g.addColorStop(0, 'rgba(236, 175, 86, 0.36)');
+        g.addColorStop(1, 'rgba(236, 175, 86, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(x + 7, GROUND_Y - 98, 125, 0, Math.PI * 2); ctx.fill();
+      }
+      // Shelter roof at right end
+      ctx.fillStyle = '#1a1f26';
+      ctx.fillRect(820, 265, 240, 18);
+      ctx.fillRect(835, 283, 14, GROUND_Y - 283);
+    } else if (state.scene === 'act3') {
+      // Clocktower silhouette + balcony on left
+      ctx.fillStyle = '#131922';
+      ctx.fillRect(70, 80, 150, GROUND_Y - 80);
+      // Balcony where Huck throws smoke
+      ctx.fillStyle = '#26303c';
+      ctx.fillRect(85, 320, 125, 14);
+      // Glowing pale clockface
+      ctx.strokeStyle = 'rgba(212, 174, 106, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(145, 170, 38, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(145, 170); ctx.lineTo(145, 145); ctx.moveTo(145, 170); ctx.lineTo(166, 178); ctx.stroke();
+      // Stone pillars
+      ctx.fillStyle = '#1b222c';
+      ctx.fillRect(490, 260, 28, GROUND_Y - 260);
+      ctx.fillRect(820, 240, 32, GROUND_Y - 240);
+    } else if (state.scene === 'act4' || state.scene === 'ending') {
+      // Iron Cemetery Fence & Gravestones
+      ctx.strokeStyle = '#222b36';
+      ctx.lineWidth = 3;
+      for (let x = 20; x < W; x += 28) {
+        ctx.beginPath(); ctx.moveTo(x, GROUND_Y); ctx.lineTo(x, GROUND_Y - 125); ctx.stroke();
+      }
+      ctx.fillStyle = '#1d242e';
+      const stones = [310, 410, 740, 845];
+      stones.forEach(sx => {
+        ctx.beginPath();
+        ctx.roundRect(sx, GROUND_Y - 62, 34, 62, [16, 16, 0, 0]);
+        ctx.fill();
+      });
+      // Right iron gate
+      ctx.strokeStyle = '#4e5864';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(930, GROUND_Y - 155, 76, 155);
+    }
+
+    // Wet Cobblestone Ground + Reflections
+    ctx.fillStyle = '#10151c';
+    ctx.fillRect(-100, GROUND_Y, W + 200, H - GROUND_Y + 100);
+    ctx.strokeStyle = 'rgba(180, 198, 214, 0.14)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-100, GROUND_Y); ctx.lineTo(W + 200, GROUND_Y); ctx.stroke();
+  }
+
+  function drawCart(x, y, withLantern) {
+    ctx.save();
+    ctx.translate(x, y);
+    // Warm lantern glow
+    if (withLantern) {
+      const flick = 0.28 + Math.sin(state.time * 9) * 0.03;
+      const g = ctx.createRadialGradient(48, -68, 5, 48, -50, 185);
+      g.addColorStop(0, `rgba(240, 178, 82, ${flick})`);
+      g.addColorStop(1, 'rgba(240, 178, 82, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(48, -50, 185, 0, Math.PI * 2); ctx.fill();
+    }
+    // Cart chassis & push handles
+    ctx.strokeStyle = '#5a4a38';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-78, -32); ctx.lineTo(68, -32);
+    ctx.moveTo(-78, -32); ctx.lineTo(-98, -46); // handle
+    ctx.stroke();
+
+    // Cheap Pine Grey Coffin
+    ctx.fillStyle = state.cart.hitFlash > 0 ? '#78624a' : '#2d2824';
+    ctx.strokeStyle = '#6c5c4a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-58, -34); ctx.lineTo(-50, -76); ctx.lineTo(54, -76); ctx.lineTo(62, -34);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Crack line if opened
+    if (state.cart.cracked) {
+      ctx.strokeStyle = '#d4ae6a';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-8, -76); ctx.lineTo(4, -56); ctx.lineTo(-4, -38);
+      ctx.stroke();
+    }
+
+    // White Thistle Flower placed by Lina!
+    if (state.cart.hasFlower) {
+      ctx.strokeStyle = '#7ea37a';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(8, -76); ctx.lineTo(14, -90); ctx.stroke();
+      ctx.fillStyle = '#f2efe6';
+      ctx.beginPath(); ctx.arc(15, -93, 5.5, 0, Math.PI * 2); ctx.fill();
+      const fg = ctx.createRadialGradient(15, -93, 2, 15, -93, 26);
+      fg.addColorStop(0, 'rgba(245, 242, 232, 0.55)');
+      fg.addColorStop(1, 'rgba(245, 242, 232, 0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath(); ctx.arc(15, -93, 26, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Lantern hook on front
+    if (withLantern) {
+      ctx.fillStyle = '#f5be5b';
+      ctx.fillRect(46, -74, 8, 12);
+    }
+
+    // Two rotating spoked wheels
+    [-36, 36].forEach(wx => {
+      ctx.save();
+      ctx.translate(wx, -18);
+      ctx.rotate(state.cart.wheelAngle);
+      ctx.strokeStyle = '#6b5b49';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.stroke();
+      for (let a = 0; a < 4; a++) {
+        const ang = (a * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang)*-16, Math.sin(ang)*-16);
+        ctx.lineTo(Math.cos(ang)*16, Math.sin(ang)*16);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+    ctx.restore();
+  }
+
+  function drawCharacter(x, y, dir, pose, coatColor, accentColor, isPlayer = false, hurt = false) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(dir, 1);
+
+    const bob = pose === 'walk' ? Math.sin(state.time * 11) * 3 : (pose === 'push' ? Math.sin(state.time * 6.5) * 2 : Math.sin(state.time * 2.5) * 1.2);
+    const lean = pose === 'push' ? 0.28 : (pose === 'roll' ? 0.85 : (pose === 'kneel' ? 0.18 : 0));
+
+    if (pose === 'roll') {
+      ctx.translate(0, -24);
+      ctx.rotate(state.time * 18);
+      ctx.fillStyle = 'rgba(212, 174, 106, 0.55)';
+      ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    ctx.rotate(lean);
+    const dropY = pose === 'kneel' ? 24 : 0;
+    ctx.translate(0, dropY);
+
+    // Legs
+    const stride = (pose === 'walk' || pose === 'push') ? Math.sin(state.time * (pose === 'push' ? 6.5 : 11)) * 11 : 0;
+    ctx.strokeStyle = hurt ? '#e05a5a' : '#0b0f14';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-4, -36 + bob); ctx.lineTo(-4 - stride, -3);
+    ctx.moveTo(4, -36 + bob); ctx.lineTo(4 + stride, -3);
+    ctx.stroke();
+
+    // Long Noir Trenchcoat
+    ctx.fillStyle = hurt ? '#8d2d2d' : coatColor;
+    ctx.beginPath();
+    ctx.moveTo(-16, -24 + bob);
+    ctx.lineTo(-11, -76 + bob);
+    ctx.lineTo(12, -76 + bob);
+    ctx.lineTo(19, -20 + bob);
+    ctx.closePath();
+    ctx.fill();
+
+    // Scarf / Collar accent
+    ctx.fillStyle = accentColor;
+    ctx.fillRect(-10, -76 + bob, 20, 6);
+
+    // Head + Rain Brim Hat (for Grey)
+    ctx.fillStyle = '#c8bfb2';
+    ctx.beginPath(); ctx.arc(1, -88 + bob, 9.5, 0, Math.PI * 2); ctx.fill();
+    if (isPlayer) {
+      ctx.fillStyle = '#0d1117';
+      ctx.fillRect(-15, -96 + bob, 32, 4);
+      ctx.fillRect(-9, -104 + bob, 19, 9);
+    }
+
+    // Arm / Weapon poses
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 3;
+    if (pose === 'draw') {
+      // Hand resting on slightly unsheathed blade gleam
+      ctx.beginPath(); ctx.moveTo(-4, -52); ctx.lineTo(24, -44); ctx.stroke();
+      ctx.fillStyle = '#fff3cf';
+      ctx.beginPath(); ctx.arc(12, -48, 3, 0, Math.PI * 2); ctx.fill();
+    } else if (pose === 'slash' && state.player.attackTimer > 0) {
+      // Wide silver-gold slash arc
+      const p = state.player.attackTimer / 0.24;
+      ctx.strokeStyle = `rgba(244, 214, 152, ${p})`;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(24, -54, 68, -1.1, 1.0);
+      ctx.stroke();
+    } else if (pose === 'pull') {
+      ctx.strokeStyle = '#c8bfb2';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(4, -66); ctx.lineTo(-14, -105); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawNotary(x, y) {
+    drawCharacter(x, y, -1, 'idle', '#262421', '#7f786c', false);
+    // Dark glasses cue
+    ctx.fillStyle = '#050608';
+    ctx.fillRect(x - 7, y - 91, 8, 3);
+  }
+
+  function drawHuck(x, y) {
+    drawCharacter(x, y, 1, 'idle', '#242b33', '#7aa3b8', false);
+    // Crutch
+    ctx.strokeStyle = '#6c7682';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x - 14, y - 62); ctx.lineTo(x - 18, y - 2); ctx.stroke();
+  }
+
+  function drawBridgeCrowd() {
+    // Bystander silhouettes behind bridge railing
+    const spots = [290, 360, 445, 535, 625, 710];
+    spots.forEach((bx, idx) => {
+      const wave = Math.sin(state.time * 4 + idx) * 2;
+      ctx.fillStyle = '#11161e';
+      ctx.fillRect(bx - 10, GROUND_Y - 82 + wave, 20, 46);
+      ctx.beginPath(); ctx.arc(bx, GROUND_Y - 90 + wave, 8, 0, Math.PI * 2); ctx.fill();
+    });
+    // Widow Martha blocking right side of bridge
+    drawCharacter(875, GROUND_Y, -1, 'idle', '#2c2225', '#9e5c5c', false);
+  }
+
+  function drawLina(x, y, pose) {
+    ctx.save();
+    ctx.translate(x, y);
+    const scale = 0.72; // small orphan silhouette
+    ctx.scale(pose === 'leave' ? scale : -scale, scale);
+    const kneelOff = pose === 'kneel' ? 28 : 0;
+    ctx.translate(0, kneelOff);
+    ctx.fillStyle = '#2b323b';
+    ctx.beginPath();
+    ctx.moveTo(-14, -18); ctx.lineTo(-8, -72); ctx.lineTo(9, -72); ctx.lineTo(15, -18);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#d8d0c4';
+    ctx.beginPath(); ctx.arc(0, -83, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawEnvoy(x, y) {
+    drawCharacter(x, y, -1, 'idle', '#1c1f29', '#b89758', false);
+    // Black silk umbrella
+    ctx.fillStyle = '#0c0f14';
+    ctx.beginPath();
+    ctx.arc(x - 6, y - 108, 42, Math.PI, 0);
+    ctx.fill();
+    ctx.strokeStyle = '#6c7682';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x - 6, y - 108); ctx.lineTo(x - 6, y - 56); ctx.stroke();
+  }
+
+  function drawBellTower(x, y) {
+    ctx.save();
+    ctx.translate(x, y);
+    // Wooden/iron bell frame
+    ctx.fillStyle = '#1a2029';
+    ctx.fillRect(-45, -245, 14, 245);
+    ctx.fillRect(31, -245, 14, 245);
+    ctx.fillRect(-52, -252, 104, 16);
+    // Swinging bronze bell
+    ctx.save();
+    ctx.translate(0, -236);
+    ctx.rotate(state.cemetery.bellAngle);
+    ctx.fillStyle = '#6c5a3d';
+    ctx.beginPath();
+    ctx.moveTo(-16, 0); ctx.lineTo(16, 0); ctx.lineTo(26, 48); ctx.lineTo(-26, 48);
+    ctx.closePath(); ctx.fill();
+    // Rope hanging down
+    ctx.strokeStyle = '#9a8460';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(14, 24); ctx.lineTo(14, 195); ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawCombatEnemies() {
+    for (const e of state.combat.enemies) {
+      const color = e.type === 'sniper' ? '#261d24' : '#2a211f';
+      const accent = e.stun > 0 ? '#8ec5e0' : (e.type === 'sniper' ? '#e04f4f' : '#c97b4b');
+      drawCharacter(e.x, e.y, e.dir, e.state === 'windup' ? 'draw' : 'walk', color, accent, false, e.hitFlash > 0);
+
+      // HP bar above enemy
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      ctx.fillRect(e.x - 24, e.y - 116, 48, 5);
+      ctx.fillStyle = '#d9534f';
+      ctx.fillRect(e.x - 24, e.y - 116, 48 * Math.max(0, e.hp / e.maxHp), 5);
+
+      if (e.stun > 0) {
+        ctx.fillStyle = '#9fd7f0';
+        ctx.font = '11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('破防/致盲', e.x, e.y - 122);
+      } else if (e.type === 'bruiser' && e.state === 'windup') {
+        ctx.fillStyle = '#f5be5b';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('！蓄力', e.x, e.y - 122);
+      }
+
+      // Sniper Laser Telegraph!
+      if (e.type === 'sniper' && e.stun <= 0) {
+        const urgent = e.aimTimer < 0.6;
+        ctx.save();
+        ctx.strokeStyle = urgent ? `rgba(255, 245, 220, ${0.65 + Math.sin(state.time*45)*0.35})` : 'rgba(224, 79, 79, 0.72)';
+        ctx.lineWidth = urgent ? 3 : 1.5;
+        ctx.setLineDash(urgent ? [] : [8, 6]);
+        ctx.beginPath();
+        ctx.moveTo(e.x - 16, e.y - 68);
+        // Stop laser at cart if player behind cart
+        const behindCart = state.player.x <= state.cart.x + 28 && state.player.x >= state.cart.x - 115 && e.x > state.cart.x;
+        ctx.lineTo(behindCart ? state.cart.x + 42 : state.player.x, GROUND_Y - 58);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  function drawCombatFX() {
+    // Smoke clouds
+    for (const sc of state.combat.smokeClouds) {
+      const a = Math.min(0.68, sc.life / 1.5);
+      const g = ctx.createRadialGradient(sc.x, sc.y, 18, sc.x, sc.y, sc.r);
+      g.addColorStop(0, `rgba(175, 194, 206, ${a})`);
+      g.addColorStop(1, 'rgba(120, 140, 155, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(sc.x, sc.y, sc.r, 0, Math.PI * 2); ctx.fill();
+    }
+    // Hit sparks
+    for (const pt of state.combat.particles) {
+      ctx.fillStyle = pt.color;
+      ctx.globalAlpha = Math.max(0, pt.life * 2.5);
+      ctx.fillRect(pt.x, pt.y, 4, 4);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawProps() {
+    const nearest = findNearestProp(105);
+    for (const pr of state.props) {
+      const isNear = nearest && nearest.id === pr.id;
+      const py = GROUND_Y - 122 + Math.sin(state.time * 3.5 + pr.x) * 4;
+      ctx.save();
+      ctx.font = isNear ? 'bold 13px "PingFang SC", sans-serif' : '12px "PingFang SC", sans-serif';
+      const tw = ctx.measureText(pr.label).width + 20;
+      ctx.fillStyle = isNear ? 'rgba(212, 174, 106, 0.94)' : 'rgba(13, 18, 25, 0.80)';
+      ctx.strokeStyle = pr.primary ? '#d4ae6a' : 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(pr.x - tw / 2, py - 14, tw, 26, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isNear ? '#0e1116' : '#e6e2d8';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(pr.label, pr.x, py - 1);
+      ctx.restore();
+    }
+  }
+
+  function drawWeather() {
+    // Fog puffs
+    for (const f of state.fog) {
+      const g = ctx.createRadialGradient(f.x, f.y, 10, f.x, f.y, f.r);
+      g.addColorStop(0, `rgba(145, 165, 182, ${f.alpha})`);
+      g.addColorStop(1, 'rgba(145, 165, 182, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+    }
+    // Rain streaks
+    ctx.strokeStyle = 'rgba(182, 204, 220, 0.28)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    for (const r of state.rain) {
+      ctx.moveTo(r.x, r.y);
+      ctx.lineTo(r.x - r.len * 0.22, r.y + r.len);
+    }
+    ctx.stroke();
+  }
+
+  /* =========================================================
+   * 9. INPUT & UI EVENT WIRING
+   * ========================================================= */
+  window.addEventListener('keydown', e => {
+    state.keys[e.code] = true;
+    if (e.code === 'KeyE') triggerInteract();
+    if (e.code === 'Space') {
+      if (state.dialogue.active) { e.preventDefault(); advanceDialogue(); }
+      else if (state.combat.active) { e.preventDefault(); playerRoll(); }
+    }
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') playerRoll();
+    if (e.code === 'KeyJ') playerAttack();
+    if (e.code === 'KeyK') useSmokeSkill();
+  });
+  window.addEventListener('keyup', e => { state.keys[e.code] = false; });
+
+  canvas.addEventListener('click', e => {
+    sfx.init();
+    if (state.dialogue.active) {
+      advanceDialogue();
+      return;
+    }
+    if (state.combat.active) {
+      playerAttack();
+      return;
+    }
+    // Allow clicking directly on scene interactive props for convenience
+    const rect = canvas.getBoundingClientRect();
+    const cx = ((e.clientX - rect.left) / rect.width) * W;
+    if (state.scene === 'act1' || (state.scene === 'act4' && state.cemetery.phase === 'choose')) {
+      for (const pr of state.props) {
+        if (Math.abs(cx - pr.x) < 88) {
+          state.player.x = pr.x + (pr.x > state.player.x ? -35 : 35);
+          triggerInteract();
+          return;
+        }
+      }
+    }
+  });
+
+  ui.dlgNextBtn.addEventListener('click', advanceDialogue);
+
+  document.getElementById('btn-start').addEventListener('click', startAct1);
+  document.getElementById('btn-title-jump').addEventListener('click', () => {
+    ui.chapterMenu.classList.toggle('open');
+  });
+  ui.btnChapters.addEventListener('click', () => {
+    ui.chapterMenu.classList.toggle('open');
+  });
+  ui.btnDirector.addEventListener('click', () => {
+    state.directorOn = !state.directorOn;
+    ui.directorSlate.classList.toggle('visible', state.directorOn);
+    ui.btnDirector.classList.toggle('active', state.directorOn);
+    ui.btnDirector.textContent = state.directorOn ? '导演注释：开' : '导演注释：关';
+  });
+  ui.btnAudio.addEventListener('click', () => {
+    sfx.init();
+    const on = sfx.toggle();
+    ui.btnAudio.textContent = on ? '音效：开' : '音效：关';
+  });
+  document.getElementById('btn-retry').addEventListener('click', startAct3);
+  document.getElementById('btn-replay-ending').addEventListener('click', () => {
+    startAct4();
+    // Skip straight to choose phase when replaying endings
+    state.cemetery.phase = 'choose';
+    state.cemetery.envoyVisible = true;
+    state.cart.hasFlower = true;
+    ui.caption.classList.remove('show');
+    setCamera(0, 0, 1, 0);
+    setQuest('终局仪式 · 灰烬公墓', '走近左侧旧钟 / 中央灰棺 / 右侧铁门，体验不同结局');
+    ui.exploreHint.classList.add('visible');
+  });
+  document.getElementById('btn-restart-all').addEventListener('click', startAct1);
+
+  document.querySelectorAll('.chap-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.jump;
+      if (target === 'act1') startAct1();
+      else if (target === 'act2') startAct2();
+      else if (target === 'inspect') openInspectGameplay();
+      else if (target === 'act3') startAct3();
+      else if (target === 'act4') startAct4();
+    });
+  });
+
+  // Main Animation Loop
+  let lastT = performance.now();
+  function loop(now) {
+    const dt = (now - lastT) / 1000;
+    lastT = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
