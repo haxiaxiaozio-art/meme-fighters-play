@@ -1,0 +1,324 @@
+* {box-sizing:border-box}
+:root {
+  --ink:#2b352d; --secondary:#666953; --green:#215c49; --deep:#193f35; --rust:#9a4929; --line:#d8cdb1;
+  --sheet:#fffaea; --paper:#efe7cf; --gold:#e7bb61; --serif:"STSong","Songti SC","SimSun","Noto Serif CJK SC",serif;
+  font:15px/1.55 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  font-variant-numeric:tabular-nums; color:var(--ink); background:var(--paper); -webkit-font-smoothing:antialiased;
+}
+body,h1,h2,h3,p {margin:0}
+body {background:radial-gradient(#78623810 .8px,transparent .95px) 0 0/5px 5px; min-height:100vh}
+body:has(dialog[open]) {overflow:hidden}
+a,button,select {font:inherit; color:inherit; text-decoration:none; cursor:pointer; touch-action:manipulation}
+button {background:none; padding:0; border:0; transition:background-color .15s,transform .15s,color .15s}
+button:enabled:active {transform:scale(.97)}
+button:disabled {cursor:default}
+button:focus-visible,select:focus-visible,a:focus-visible {outline:3px solid #ce7424; outline-offset:3px}
+button,a,h1,h2,h3,.good,.energy,.reward {display:inline-flex; gap:7px; align-items:center; justify-content:center}
+h1,h2,h3 {font:900 20px/1.3 var(--serif);text-wrap:balance}
+h2 {font-size:26px}
+h3 {font-size:18px}
+svg {width:18px; height:18px; flex:none; stroke-width:1.9}
+small {font:600 12px/1.5 Georgia,serif; color:var(--secondary)}
+p {text-wrap:pretty}
+main {padding-bottom:18px}
+.skip {position:absolute; top:-5rem; background:var(--sheet); padding:8px; z-index:5}
+.skip:focus {top:0}
+.shell {width:min(1260px,94%); margin:auto}
+.top {background:var(--deep); color:#fff4d6; box-shadow:inset 0 -3px #143128}
+.mast,.utilities,.choices,.row-controls,.tabs,.chapter,.auto,.project-name,footer,.upgrade,dialog header {display:flex; align-items:center}
+.mast {height:68px; gap:19px}
+.mast h1 {font-size:26px; letter-spacing:.1em; gap:10px}
+.mast h1 svg {width:29px; height:29px; color:#f2cd7a}
+.back {height:40px; padding-right:17px; border-right:1px solid #f2d9a744; color:#ebdfc2}
+.back svg {width:21px; height:21px}
+.utilities {margin-left:auto; gap:16px}
+.utilities button {font-size:14px; min-width:40px; height:44px; padding:0 6px; border-radius:5px}
+.stock {width:100%; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)) auto; gap:0; padding:18px 0; text-align:left; justify-content:stretch}
+.stock:enabled:active {transform:none}
+.resource {display:flex; align-items:center; justify-content:center; gap:10px; border-left:1px solid #cfc2a2; font-size:14px}
+.resource:first-child {border-left:none}
+.resource b {font:700 23px/1.1 Georgia,serif}
+.item {display:inline-block; width:1.55em; height:1.55em; background:url('/demos/taideng/art/inventory.webp') no-repeat; background-size:300% 200%; flex:none; vertical-align:middle}
+.resource .item {width:37px; height:37px}
+.coin b {color:#924719}
+.warehouse {display:flex; align-items:center; gap:3px; color:var(--green)}
+.warehouse svg:last-child {width:15px}
+.layout {display:grid; grid-template-columns:minmax(0,1fr) clamp(328px,28vw,368px); grid-template-rows:auto 1fr; gap:18px; align-items:start}
+.scene,.desk,.project {border:1px solid #a39270; border-radius:10px; overflow:hidden; box-shadow:0 3px 0 #8265352b; min-width:0}
+.scene {position:relative; background:#446345; border-color:#554e30; isolation:isolate}
+.valley {display:block; width:100%; height:auto}
+.pin {position:absolute; top:67%; display:block; color:#fff7db; background:#173d32f5; border:1px solid #efd58c; border-radius:6px; box-shadow:0 2px 0 #372515c9,0 3px 10px #2d251688; min-width:116px; padding:9px 10px 7px; translate:-50% 0}
+.pin0 {left:16%}
+.pin1 {left:84%}
+.pin2 {left:49%; top:58%}
+.pin>span {display:flex; gap:6px; align-items:center; justify-content:center; font-size:14px; font-weight:700; white-space:nowrap}
+.pin {width:max-content}
+.pin svg:first-child {color:#faD588}
+.pin svg:last-child {width:13px}
+.pin small {color:#ffde96; font-size:12px; line-height:1.4}
+.bar {height:6px; border-radius:2px; overflow:hidden; background:#dfd8bf}
+.bar i,.build i {display:block; height:100%; background:var(--green); transform-origin:left; transition:transform .32s ease-out}
+.pin .bar {height:3px; background:#dfd2a342; margin:5px 0 0}
+.pin .bar i {background:#f4cf79}
+.desk,.project,dialog {background:var(--sheet)}
+.desk {grid-column:1;scroll-margin-top:8px}
+.tabs,.chapter,.auto,.project-name,footer,.upgrade,dialog header {justify-content:space-between}
+.tabs {padding:0 22px 0 12px; border-bottom:1px solid var(--line); background:#f6efd9}
+.choices {gap:5px}
+.choices button {height:55px; padding:0 15px; font-weight:bold; color:#746950; position:relative}
+.choices button[aria-pressed=true] {color:var(--green); box-shadow:inset 0 -3px var(--green)}
+.choices i {font:700 11px/17px Arial,sans-serif; width:17px; border-radius:50%; background:#a74926; color:#fff8dc}
+.choices small {font:700 14px/1 Georgia,serif}
+.energy {color:#7d5019; font-weight:700; font-size:13px}
+.energy svg {color:#9b5b15; fill:#f0c25b}
+.station,.orders article,.roster article,.stored {display:grid; align-items:center; border-bottom:1px solid #dfd5ba; padding:13px 0; gap:14px}
+.station,.orders,.roster {margin:0 22px}
+.station {grid-template-columns:54px minmax(132px,1fr) minmax(140px,1.35fr) auto; min-height:86px}
+.station:last-child,.roster article:last-child,.stored:last-of-type {border-bottom:0}
+.face,.station-person {display:grid; place-items:center; width:54px; height:54px; border-radius:50%; background:#ebdcb7; overflow:hidden; flex:none}
+.face {border:1px solid #a88a54}
+.face img {width:235%; height:auto; max-width:none; mix-blend-mode:multiply; transform:translate(-1%,-1%); justify-self:center}
+.station-name p,.bio p,.upgrade p,.orders p,.log p {font-size:13px; color:var(--secondary); margin-top:3px}
+.station-name small {color:#866333}
+.production {margin:0 10% 0 0}
+.production>div:first-child {display:flex; align-items:center; justify-content:space-between; font-size:13px; margin-bottom:6px}
+.production span {display:flex; align-items:center; gap:6px}
+.production b {font-weight:500; font-size:12px; color:var(--green)}
+.waiting,.bad {color:var(--rust)!important}
+.row-controls {gap:8px}
+.square,.secondary,.primary,select {border:1px solid #bfb391; border-radius:6px; font-size:14px; font-weight:bold; padding:0 13px; min-height:42px; background:#f5ecd3; color:#374b39}
+.square {padding:0; width:42px; color:#59634c; background:transparent}
+.primary {color:#fff9df; background:var(--green); border-color:#174735; box-shadow:0 2px 0 #173e32; min-height:45px}
+.primary:disabled,.secondary:disabled {color:#746c54; background:#eee7d0; border-color:#dbcfad; box-shadow:none}
+.wide {width:100%}
+.project {grid-column:2; grid-row:1/3; align-self:stretch; display:flex; flex-direction:column}
+.chapter {padding:0 20px; background:var(--deep); color:#fff2ce; min-height:49px}
+.chapter span {display:flex; gap:8px; align-items:center; font-weight:700; letter-spacing:.07em}
+.chapter svg {color:#efd391}
+.chapter button {color:#f6dfa7; font:700 14px/1 Georgia,serif; min-height:44px; letter-spacing:.06em}
+.picture {aspect-ratio:2.2; background:url('/demos/taideng/art/projects.webp') no-repeat; background-size:201% 202%}
+.paper {padding:20px 22px 22px; display:flex; flex-direction:column; flex:1}
+.project-name {gap:6px}
+.project-name h2 {font-size:clamp(21px,1.8vw,26px)}
+.project-name span {display:flex; align-items:center; gap:4px; font-size:13px; color:var(--secondary); white-space:nowrap}
+.project-name svg {width:15px}
+.story {font-size:14px; color:var(--secondary); line-height:1.8; margin:10px 0 0}
+.materials {margin:15px 0; padding:10px 0; border-block:1px dashed #c8b991}
+.materials>div {display:flex; gap:10px; align-items:center; min-height:43px}
+.materials .item {width:32px; height:32px}
+.materials b {margin-left:auto; font:700 20px/1.2 Georgia,serif}
+.materials em {color:#756c57; font:400 16px/1.2 Georgia,serif}
+.ok {color:#276447}
+.empty {width:18px}
+.reward {color:var(--green); font-size:13px; justify-content:flex-start; font-weight:600}
+.build {margin-top:auto; padding-top:18px}
+.build p {color:var(--secondary); font-size:13px; margin-bottom:10px; text-align:center}
+.build button {position:relative; overflow:hidden; font-size:16px; min-height:48px}
+.build button:disabled {background:#e9dfbf; border-color:#c7b489; color:#374634}
+.build i {position:absolute; inset:0; background:#c8d7b1}
+.build button:enabled i {display:none}
+.build button span {position:relative; display:flex; align-items:center; gap:8px}
+footer {color:#736a54; font-size:12px; margin:19px 0 0}
+footer a {padding:8px 0}
+footer svg {width:15px}
+.roster article {grid-template-columns:54px 1fr auto}
+.roster select {max-width:145px}
+.lock {display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--secondary)}
+.lock svg {width:14px}
+.orders article {grid-template-columns:1fr 1.4fr auto; min-height:90px}
+.orders article small {grid-column:1/-1; color:var(--rust)}
+.needs,.good,.deltas,.modes {display:flex; align-items:center; flex-wrap:wrap; gap:10px}
+.good {font-size:14px; gap:4px}
+.auto,.upgrade {padding:14px 0; gap:10px}
+.auto button,.upgrade button {flex:none}
+.auto p {font-size:13px}
+.warning {margin-top:14px; padding:10px 14px; background:#ffe1ae; color:#733719}
+.loading {padding:12vh 5%; text-align:center}
+dialog {width:min(560px,94vw); max-height:88dvh; overscroll-behavior:contain; border-radius:12px; border:1px solid #74664c; box-shadow:0 12px 60px #1d211c45; padding:0; color:var(--ink)}
+dialog::backdrop {background:#0f241fb5}
+dialog header {background:var(--deep); color:var(--sheet); padding:9px 18px 9px 24px; position:sticky; top:0; z-index:2}
+dialog h2 {font-size:22px}
+dialog header button {color:var(--sheet)!important; border:0!important}
+.inside {padding:18px 24px 24px}
+.inside .roster,.inside .station {margin:0}
+.inside .station {grid-template-columns:50px 1fr auto; padding:0 0 14px; gap:10px; border-bottom:1px solid var(--line)}
+.detail .production {grid-row:2; grid-column:1/-1; margin:0}
+.inside .sub,.guide h3,.results h3 {margin:18px 0 10px}
+.explain,.guide p,.results p {font-size:14px; color:var(--secondary); line-height:1.85; margin:8px 0}
+.guide h3:first-child {margin-top:0}
+.guide h3 {margin-bottom:0}
+.modes {gap:6px}
+.modes button {font-size:13px; min-height:40px; padding:0 10px}
+.secondary[aria-pressed=true] {background:var(--green); border-color:var(--green); color:var(--sheet)}
+.recipe {font-size:13px; background:#f6efd9; padding:10px 12px; border-radius:6px}
+.recipe p {display:flex; align-items:center; gap:7px; min-height:28px}
+.recipe span,.stored span {color:var(--secondary)}
+.recipe span {margin-left:auto}
+.upgrade {border-block:1px solid var(--line); margin-top:15px}
+.stored {grid-template-columns:35px 80px 1fr auto; font-size:14px}
+.stored .item {width:32px; height:32px}
+.stored b {font:700 20px/1 Georgia,serif}
+.log {display:grid; grid-template-columns:35% 1fr; gap:14px; align-items:center; margin:8px 0 16px}
+.inside .picture {border-radius:5px}
+.log h3 {font-size:16px}
+.log small {font:12px/1.5 sans-serif; color:var(--green)}
+.log .picture {align-self:center}
+.resource b {white-space:nowrap}
+.resource.coin b {font-size:clamp(16px,1.5vw,22px)}
+.resource.coin {gap:6px}
+.station-name,.production,.bio {min-width:0}
+.station-name p {overflow-wrap:anywhere}
+.choices button {white-space:nowrap}
+.project-name h2 {font-size:clamp(20px,1.8vw,26px)}
+.deltas {margin:14px 0; font-size:14px}
+.deltas span {display:flex; align-items:center; gap:4px}
+.results button,.stored+.wide {margin-top:12px}
+.danger {background:#993d2d; border-color:#702d18; box-shadow:none}
+.link {font-size:14px; min-height:42px}
+.toast {position:fixed; bottom:6vh; left:50%; translate:-50% 0; border-radius:7px; padding:11px 20px; color:#fff9df; background:#173f34; box-shadow:0 3px 12px #192b2440; z-index:9; opacity:0; pointer-events:none; transition:opacity .18s,transform .18s; transform:translateY(8px); max-width:90vw; width:max-content; text-align:center; font-size:14px}
+.toast.show {opacity:1; transform:translateY(0)}
+@media (hover:hover) {
+  .secondary:enabled:hover,.square:hover,.utilities button:hover,.choices button:hover,select:hover {background:#b39b6038}
+  .pin:hover,.primary:enabled:hover {background:#2b7058}
+  .danger:enabled:hover {background:#b94a2f}
+  .back:hover,.chapter button:hover {color:#ffe197}
+  .stock:hover .warehouse,footer a:hover {color:var(--rust)}
+}
+@media (min-width:901px) and (max-width:1150px) {
+  .layout {gap:12px; grid-template-columns:minmax(0,1fr) 310px}
+  .paper {padding:16px}
+  .station,.roster,.orders {margin:0 13px}
+  .station {grid-template-columns:46px minmax(98px,1fr) minmax(126px,1fr) auto; gap:9px}
+  .station-person,.face {width:46px; height:46px}
+  .row-controls {gap:5px}
+  .production {margin:0}
+  .row-controls button {padding:0 8px}
+  .station h3 {font-size:16px}
+  .tabs {padding:0 14px 0 6px}
+  .choices button {padding:0 10px}
+  .resource {gap:6px}
+  .resource .item {width:30px; height:30px}
+  .resource b {font-size:20px}
+}
+@media (max-width:900px) {
+  .layout {grid-template-columns:minmax(0,1fr); gap:14px}
+  .project {grid-column:1; grid-row:auto; display:grid; grid-template-columns:36% 64%; align-items:start}
+  .project .picture {grid-row:2; margin:0 0 12px 14px; align-self:start; border-radius:5px}
+  .chapter {padding:0 15px; min-height:44px; background:transparent; color:var(--green)}
+  .chapter button,.chapter svg {color:var(--green)}
+  .paper {grid-column:2; grid-row:1/4; padding:15px 18px}
+  .materials {margin:10px 0; padding:6px 0; display:flex; gap:2px 12px; flex-wrap:wrap}
+  .materials>div {gap:5px; font-size:13px; min-height:31px}
+  .materials b,.materials em {font-size:15px}
+  .materials .item {width:24px; height:24px}
+  .empty,.materials .ok {display:none}
+  .story {font-size:13px; margin-top:6px}
+  .build {padding-top:9px}
+  .build p {margin-bottom:6px}
+  .stock {grid-template-columns:repeat(6,minmax(0,1fr))}
+  .resource {gap:5px; font-size:13px; flex-wrap:wrap}
+  .warehouse {display:none}
+  .resource b {font-size:19px}
+  .resource .item {width:27px; height:27px}
+}
+@media (max-width:700px) {
+  .shell {width:calc(100% - 24px)}
+  .mast {height:55px; gap:10px}
+  .mast h1 {font-size:21px; gap:5px; letter-spacing:.04em}
+  .mast h1 svg {width:22px}
+  .back {padding-right:9px; height:32px}
+  .utilities {gap:0; margin-right:-6px}
+  .utilities button {min-width:36px; padding:0 6px}
+  .utilities span,.energy span {display:none}
+  .stock {padding:12px 0; grid-template-columns:repeat(3,1fr); row-gap:7px}
+  .resource:nth-child(4) {border-left:none}
+  .resource {font-size:12px; gap:4px}
+  .resource b {font-size:17px}
+  .resource .item {width:25px; height:25px}
+  .layout {gap:10px}
+  .scene {overflow:visible; border-radius:8px; margin-bottom:5px}
+  .valley {border-radius:7px}
+  .pin {min-width:0; padding:6px 7px; top:auto; bottom:3%}
+  .pin>span {font-size:12px; gap:3px}
+  .pin svg:last-child {display:none}
+  .pin svg:first-child {width:14px; height:14px}
+  .pin small {font-size:10px}
+  .pin2 {bottom:13%}
+  .pin0 {left:17%}
+  .pin1 {left:83%}
+  .project {grid-template-columns:35% 65%; position:relative}
+  .chapter {padding:0 0 0 12px; gap:3px; justify-content:start; min-height:42px}
+  .chapter span {font-size:12px; gap:4px; letter-spacing:0}
+  .chapter span svg {width:15px}
+  .chapter button {font-size:0; min-height:36px; gap:0}
+  .project .picture {margin:0 0 0 12px; align-self:center; aspect-ratio:2/1; background-size:201% 201%}
+  .paper {display:contents}
+  .project-name {grid-area:1/2; align-self:center; padding:4px 12px 0}
+  .project-name h2 {font-size:18px; overflow-wrap:anywhere}
+  .project-name span {font-size:11px}
+  .story {display:none}
+  .materials {grid-area:2/2; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 6px; padding:0 12px; margin:0; border:0; align-self:center}
+  .materials>div {display:grid; grid-template-columns:24px auto; gap:0 4px; align-items:center; font-size:12px}
+  .materials .item {grid-row:1/3}
+  .materials b {grid-column:2; margin-left:0}
+  .materials b,.materials em {font-size:14px}
+  .reward {grid-area:3/1/4/-1; margin:10px 12px 0; font-size:12px; gap:5px}
+  .reward svg {width:14px}
+  .build {grid-area:4/1/5/-1; padding:8px 12px 12px}
+  .build p {font-size:12px; text-align:left}
+  .build button {min-height:42px; font-size:14px}
+  .tabs {padding:0 10px 0 5px}
+  .choices {gap:2px}
+  .choices button {font-size:14px; height:46px; gap:4px; padding:0 9px}
+  .choices svg {width:16px}
+  .choices small {display:none}
+  .energy {font-size:12px; gap:3px}
+  .energy svg {width:15px}
+  .station,.orders,.roster {margin:0 12px}
+  .station,.inside .station {grid-template-columns:43px minmax(0,1fr) auto; gap:8px 10px; padding:12px 0}
+  .station-person,.face {width:43px; height:43px}
+  .station-name p,.bio p,.log p,.orders p {font-size:12px}
+  .production,.detail .production {grid-row:2; grid-column:1/-1; margin:0}
+  .production>div:first-child {font-size:12px; margin-bottom:4px}
+  .station h3,.roster h3,.orders h3 {font-size:16px}
+  .square {width:39px}
+  .row-controls {gap:6px}
+  .secondary,.primary,select {font-size:13px; padding:0 9px; min-height:40px; gap:4px}
+  .roster article {grid-template-columns:43px 1fr auto; gap:8px}
+  .orders article {grid-template-columns:1fr auto; gap:6px}
+  .needs {grid-row:2}
+  .orders article button {grid-column:2; grid-row:1/3}
+  .orders h3 {display:inline}
+  .orders article p {display:inline; margin-left:6px}
+  .good {font-size:12px}
+  .auto p {font-size:12px}
+  .inside {padding:12px 14px 18px}
+  dialog header {padding:7px 10px 7px 15px}
+  .stored {grid-template-columns:26px 56px 1fr auto; gap:8px; font-size:13px}
+  .stored span,.lock {font-size:11px}
+  .stored .item {width:26px; height:26px}
+  footer {font-size:11px; margin-top:8px}
+  footer a {gap:3px}
+}
+@media(max-width:390px) {
+  .choices button {padding:0 6px}
+  .choices svg {display:none}
+  .shell {width:calc(100% - 16px)}
+  .resource {gap:3px}
+  .resource .item {width:21px; height:21px}
+  .project-name h2 {font-size:16px}
+  .project-name {padding:3px 8px 0}
+  .row-controls svg:not(.square svg) {display:none}
+  .station-name small {font-size:11px}
+  .chapter {padding-left:8px}
+  .log {gap:8px}
+  .roster article {gap:6px}
+  .materials {padding:0 8px}
+  .materials>div {grid-template-columns:19px minmax(0,1fr)}
+  .materials .item {width:19px; height:19px}
+  .materials b,.materials em {font-size:13px}
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::after,*::before {transition:none!important}
+  button:enabled:active {transform:none}
+}

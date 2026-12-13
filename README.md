@@ -2,7 +2,13 @@
 
 浏览器游戏、昵称评论、评分、反馈分类和评论管理。
 
-首页可选择梗斗、森境或送葬者。梗斗位于 `/?game=meme`，支持 2–4 个角色同场单机或 AI 对战。森境位于 `/forest/campaign.html`，完整网页资源放在 `public/forest/`。送葬者为剧情任务可玩 Demo，位于 `/demos/undertaker/`，页面与首页封面放在 `public/demos/undertaker/`。梗斗的试玩统计与评论仍在梗斗页面。
+首页可选择梗斗、森境、送葬者、都看我这儿和苔灯工社。梗斗位于 `/?game=meme`，支持 2–4 个角色同场单机或 AI 对战。森境位于 `/forest/campaign.html`，完整网页资源放在 `public/forest/`。送葬者与都看我这儿分别位于 `/demos/undertaker/` 和 `/demos/look-here/`。梗斗的试玩统计与评论仍在梗斗页面。
+
+## 苔灯工社
+
+访问 `/demos/taideng/` 进入河谷。三名伙伴从开局自动采集与加工，玩家调岗、帮工、升级、交付委托并决定何时开工。渡口、渡桥、庄园和钟楼依次开放装配、扩仓、商队和长夜灯会。工程之外可以反复点灯。
+
+独立 Vite 入口在 `demos/taideng/index.html`，界面和经营规则在 `src/taideng/`，游戏插画与五名伙伴头像在 `public/demos/taideng/art/`。本机存档键为 `fuuhaku.taideng.valley.v1`。同源窗口只有一个可以写入。离线按同样的秒级规则推进，单次最多结算 24 小时。重开只会替换这一个键。运行 `npm test` 可检查从新档到首次灯会、离线一致性、商队留料、岗位与存档校验。
 
 ## 本地开发
 

@@ -100,3 +100,6 @@
 .lobby-look-here .lobby-tag { color: #a43e21; }
 .lobby-look-here .lobby-version { background: #fbe6d4; border-color: #e1b293; color: #8a381e; }
 .lobby-look-here .lobby-action { background: #ffc796; }
+.lobby-taideng .lobby-art { background: #254c39; }
+.lobby-taideng .lobby-tag { color: #23614f; }
+.lobby-taideng .lobby-version, .lobby-taideng .lobby-action { background: #dce9cf; color: #203d33; }
