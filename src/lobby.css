@@ -96,3 +96,7 @@
  .lobby-game, .lobby-cover, .lobby-character, .lobby-action svg { transition: none; }
  .lobby-game:hover, .lobby-game:active, .lobby-game:hover .lobby-cover, .lobby-game:hover .lobby-character, .lobby-game:hover .lobby-action svg, .lobby-game:focus-visible .lobby-action svg { transform: none; }
 }
+.lobby-look-here .lobby-art { background: #0b2036; }
+.lobby-look-here .lobby-tag { color: #a43e21; }
+.lobby-look-here .lobby-version { background: #fbe6d4; border-color: #e1b293; color: #8a381e; }
+.lobby-look-here .lobby-action { background: #ffc796; }

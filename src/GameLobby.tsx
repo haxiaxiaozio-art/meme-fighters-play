@@ -9,7 +9,7 @@ export default function GameLobby(){
     <h1>今天玩哪一款？</h1>
    </div>
    <div className="lobby-curation">
-    <p><strong>03</strong> 款可玩原型</p>
+    <p><strong>04</strong> 款可玩原型</p>
     <p>浏览器即点即玩 · 无需下载</p>
    </div>
   </header>
@@ -56,6 +56,24 @@ export default function GameLobby(){
      <div className="lobby-card-bottom">
       <p className="lobby-meta"><span>键鼠交互 · 6–10 分钟</span><span>含导演注释模式</span></p>
       <span className="lobby-action">开始送葬 <ArrowUpRight aria-hidden="true" size={18}/></span>
+     </div>
+    </div>
+   </a>
+   <a className="lobby-game lobby-undertaker lobby-look-here" href="./demos/look-here/">
+    <div className="lobby-art">
+     <img className="lobby-cover" src="./demos/look-here/art/cover.webp" alt="" loading="lazy" />
+     <span className="lobby-number" aria-hidden="true">04</span>
+    </div>
+    <div className="lobby-card">
+     <div>
+      <div className="lobby-card-heading"><p className="lobby-tag">剧情任务 · 最后一次庆典</p><span className="lobby-version">NEW · v1.0</span></div>
+      <h2>都看我这儿</h2>
+      <p className="lobby-description">镇上最后一晚鱼灯会。妈的相机里，还剩三张底片。有位客人，指名要你拍。</p>
+      <ul className="lobby-features" aria-label="Demo 特性"><li>自由取景</li><li>鱼灯行礼</li><li>相片留存</li></ul>
+     </div>
+     <div className="lobby-card-bottom">
+      <p className="lobby-meta"><span>键鼠 / 触屏 · 5–8 分钟</span><span>附任务设计与分支台本</span></p>
+      <span className="lobby-action">去拍照 <ArrowUpRight aria-hidden="true" size={18}/></span>
      </div>
     </div>
    </a>
