@@ -1,11 +1,11 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {Sun,Moon,Eye,RotateCcw,RotateCw,X,Sunrise,Sunset,Trees,Mountain,House,Map,Settings2} from 'lucide-react';
+import {Sun,Moon,Eye,RotateCcw,RotateCw,X,Sunrise,Sunset,Trees,Mountain,House,Map,Hammer,LockKeyhole,Settings2} from 'lucide-react';
 import type {createValley,ValleyView} from './valley';
 import {daylight,localMinute,opening,shifts,timeLabel,type Strike} from './sceneState';
-import {current,jobs,tasks,status,type State,project} from './engine';
+import {current,millOpen,jobs,tasks,status,type State,project} from './engine';
 
-const steps=['荒地','渡口','河谷桥','庄园','钟楼'];
-const sites=[Trees,Mountain,House];
+const steps=['荒地','渡口','工坊','河谷桥','庄园','钟楼'];
+const sites=[Trees,Mountain,House,Hammer];
 type Props={tour:number|null,show:(n:number|null)=>void,s:State,strike:Strike,site:number,select:(n:number)=>void,manage:(n:number)=>void,controls:ReactNode,notice:string};
 export function ValleyScene({tour,show,s,strike,site,select,manage,controls,notice}:Props){
   const canvas=useRef<HTMLCanvasElement>(null),renderer=useRef<ReturnType<typeof createValley>|null>(null);
@@ -22,7 +22,8 @@ export function ValleyScene({tour,show,s,strike,site,select,manage,controls,noti
     return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',sync)};
   },[]);
   const preview=tour!==null;
-  const stage=tour??Math.min(4,s.phase),clock=preview?(night?1320:750):minute;
+  const open=millOpen(s);
+  const stage=tour??Math.min(steps.length-1,s.phase),clock=preview?(night?1320:750):minute;
   const {name,day,warmth}=daylight(clock);
   const Clock=day<.08?Moon:warmth>.25?(clock<720?Sunrise:Sunset):Sun;
   const build=preview||!s.build?-1:1-s.build/project(s.phase).time;
@@ -54,7 +55,7 @@ export function ValleyScene({tour,show,s,strike,site,select,manage,controls,noti
   },[]);
   const sky=preview?(night?'夜景预览':'日景预览'):name;
   const focus=preview?-1:site;
-  const fallbackImage=focus<0?'estate-'+stage:'site-'+focus;
+  const fallbackImage=focus<0?'valley-stage-'+stage:'site-'+focus;
   return <section className="valley-frame" aria-label="河谷场景">
     <div className="scene-tools">
       <div className="scene-clock" title={preview?'预览不改变游戏时间':'与设备本地时间同步'}>
@@ -66,7 +67,7 @@ export function ValleyScene({tour,show,s,strike,site,select,manage,controls,noti
           <button aria-label="视角向右" disabled={angle===2} onClick={()=>turn(angle+1)}><RotateCw/></button>
         </>}
         {preview&&<button aria-label={night?'切到白天':'切到夜晚'} onClick={()=>dim(!night)}>{night?<Sun/>:<Moon/>}</button>}
-        <button aria-pressed={preview} onClick={()=>{show(preview?null:4);turn(0);dim(false)}}>{preview?<X/>:<Eye/>}{preview?'返回工地':'预览庄园'}</button>
+        <button aria-pressed={preview} onClick={()=>{show(preview?null:steps.length-1);turn(0);dim(false)}}>{preview?<X/>:<Eye/>}{preview?'返回工地':'预览庄园'}</button>
       </div>
     </div>
     <div className="scene">
@@ -81,16 +82,20 @@ export function ValleyScene({tour,show,s,strike,site,select,manage,controls,noti
     </div>:<>
       <nav className="site-tabs" aria-label="切换工区">
         <button aria-label="庄园总览" aria-pressed={site===-1} onClick={()=>{select(-1);turn(0)}}><Map/>总览</button>
-        {[0,2,1].map(i=>{
-          const Icon=sites[i],task=current(s,i),busy=s.jobs.filter(j=>j===i).length;
+        {(open?[0,2,1]:[0,3,1,2]).map(i=>{
+          if(i===2&&!open){
+            const label=s.phase===1&&s.build?'施工中':'待修复';
+            return <button key={i} disabled aria-label={jobs[i]+label}><LockKeyhole/><span>{jobs[i]}<small>{label}</small></span></button>;
+          }
+          const Icon=sites[i],task=i===3?null:current(s,i),busy=s.jobs.filter(j=>j===i).length;
           return <button key={i} onClick={()=>{select(i);turn(0)}} aria-pressed={site===i} aria-label={'进入'+jobs[i]}>
-            <Icon/><span>{jobs[i]}{busy>0&&<small>{task?tasks[task.item]+' · '+Math.ceil(task.left/1000)+' 秒':status(s,i)}</small>}</span>
+            <Icon/><span>{i===3?'手作台':jobs[i]}{busy>0&&<small>{task?tasks[task.item]+' · '+Math.ceil(task.left/1000)+' 秒':status(s,i)}</small>}</span>
           </button>;
         })}
       </nav>
       <div className="site-controls">
         {site<0?<span className="work-hint">选择工区查看近景，也可以直接在下方劳作。</span>:<>
-        <button className="square" aria-label={'设置'+jobs[site]} onClick={()=>manage(site)}><Settings2/></button>
+        {site!==3&&<button className="square" aria-label={'设置'+jobs[site]} onClick={()=>manage(site)}><Settings2/></button>}
         {controls}</>}
         <span className={'work-note'+(notice?' visible':'')} role="status" key={strike.seq}>{notice}</span>
       </div>

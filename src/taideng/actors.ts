@@ -106,6 +106,7 @@ export function workActors(world:T.Scene,sources:HTMLCanvasElement[]){
   }
   function update(next:number,team:Shift[],strike:Strike,now:number,still:boolean){
     const changed=site!==next;
+    const canWork=(id:number)=>site===siteOf(id)||site===3&&(id===2||id===3);
     site=next;
     if(changed)effects=[];
     const wide=site<0,counts=[0,0,0,0,0,0];
@@ -116,7 +117,7 @@ export function workActors(world:T.Scene,sources:HTMLCanvasElement[]){
       tempo=repeat?Math.max(140,Math.min(390,gap*1.28)):520;
       // Fast taps alternate wind-up and impact instead of holding the first frame.
       started=lastTap-(repeat?70+(serial%2===0?.48:.11)*tempo:0);
-      if(!still&&manual>=0&&now-lastTap<600&&site===siteOf(manual)){
+      if(!still&&manual>=0&&now-lastTap<600&&canWork(manual)){
         const x=[.9,1.1,.68,3.4,-2.8][manual];
         chips(x,.92,1,lastTap+(repeat?28:285),manual,1);
       }
@@ -133,9 +134,9 @@ export function workActors(world:T.Scene,sources:HTMLCanvasElement[]){
       a.tx=x;a.tz=z;a.task=task;a.visible=true;a.mesh.visible=true;
       a.mesh.scale.setScalar(wide?(k===0?1:.83):k===0?1.18:1.02);
     }
-    const chosen=site===2&&manual>=2?manual:site;
+    const chosen=site===3?(manual===3?3:2):site===2&&manual>=2?manual:site;
     const hand=chosen<0?[-1.34,.66]:[[-.74,.91],[-.62,1.02],[-.98,.98],[1.78,1.12],[-4.52,1.11]][chosen];
-    move(0,hand[0],hand[1],site===siteOf(manual)&&now-lastTap<750?manual:-1);
+    move(0,hand[0],hand[1],canWork(manual)&&now-lastTap<750?manual:-1);
     const roster=new Map(team.map(w=>[w.id,w]));
     let queue=0;
     for(let i=1;i<people.length;i++){

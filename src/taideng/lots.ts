@@ -1,4 +1,4 @@
-// Independent stage sets for the three work areas. All coordinates are in
+// Independent stage sets for the work areas. All coordinates are in
 // the same units as the valley. The open foreground is the actors' work lane.
 type Box=(x:number,y:number,z:number,w:number,h:number,d:number,c:string,rz?:number,ry?:number,rx?:number)=>void;
 type Tree=(type:number,x:number,z:number,h:number,y?:number)=>void;
@@ -106,6 +106,21 @@ export function workLot(site:number,{box,tree,pebble,rand,lantern,glow,fence,roo
       box(x,.78,1.16,.18,.49,.24,'#a2c6bf',.41);
     }
     lantern(-1.13,-.65,.98);lantern(4,.63);
+  }else if(site===3){
+    // The first bench and clay oven sit outside, beside the unfinished mill.
+    fence(-6,-2.8,12);
+    for(const x of [-5.2,-3.6,3.6,5.5])tree(x<0?0:2,x,-4.2,4.9+rand()*2.8);
+    stack(-4.03,-1.51,3);stack(-4.22,-.93,2);crate(-3.7,.16);
+    lantern(-2.17,-.47);lantern(4.84,-1.54);
+    bench(.24,.01);timber(.32,.98,.01,2.54);
+    for(let k=0;k<4;k++)box(-.5,.1+k*.17,-1.74,3.02,.15,.51,k%2?oak:trim,0,.14);
+    for(let j=0;j<40;j++)box(rand()*2.45-.57,.045,.59+rand()*.76,.05+rand()*.17,.036,.061,j%2?trim:cut,0,rand()*3);
+    for(let j=0;j<3;j++)box(3.4,.25+j*.43,-.32,1.85-j*.29,.46,1.54-j*.16,j%2?'#b76037':'#9b472d');
+    box(3.4,1.39,-.31,.76,.28,.67,oak);
+    box(3.4,.49,.42,1.04,.76,.18,dark);
+    for(let i=0;i<7;i++)box(3.04+i*.12,.35,.54,.13,.21+rand()*.36,.08,i%2?lit:'#ff6c2c');
+    glow(3.4,.5,.61,2.7);
+    for(let i=0;i<6;i++)box(4.67+i%2*.43,.12+Math.floor(i/2)*.24,.54,.41,.22,.64,i%2?'#a5472f':'#cd693a');
   }else{
     // Workshop back wall, rafters, open shelves, kiln and three work surfaces.
     box(0,1.45,-3.5,11.8,2.92,.2,'#c18f5b');

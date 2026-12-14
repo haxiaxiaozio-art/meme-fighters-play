@@ -209,9 +209,12 @@ export function createValley(canvas:HTMLCanvasElement){
         rand()>.4?'#c49f72':'#d5b78e',0,rand()*.7);
     }
     fence(-9,1.93,5);fence(4.8,1.93,4);
-    // Open-sided work shed, saw bench, cut timber and kiln.
+  });
+  const uprights=build(()=>{
     for(const x of [-7,-4.35])for(const z of [-2.4,-.4])box(x,1.09,z,.16,2.18,.17,bark);
-    roof(-5.67,2.06,-1.38,3.46,2.77,.87,true);
+  });
+  const canopy=build(()=>roof(-5.67,2.06,-1.38,3.46,2.77,.87,true));
+  const bankTools=build(()=>{
     box(-5.6,.67,-1,2,.16,.85,deck);
     for(const x of [-6.4,-4.8])box(x,.32,-1,.16,.64,.7,bark);
     for(let i=0;i<9;i++)box(-7.4+(i%3)*.29,.15+Math.floor(i/3)*.28,-.12,.26,.26,1.2,beam,0,.1);
@@ -245,6 +248,23 @@ export function createValley(canvas:HTMLCanvasElement){
     box(0,0,0,.27,.27,.9,iron);
   });
   mill.position.set(-5.33,.6,2.67);
+  const wreck=build(()=>{
+    for(const x of [-6.26,-4.64])box(x,.32,2.45,.19,.84,.24,bark,x<-5?.18:-.28);
+    for(let i=0;i<7;i++){
+      const a=i*pi/6+.15;
+      box(-5.4+.74*Math.cos(a),.24+.74*Math.sin(a),2.66,.14,.41,.29,bark,a);
+      if(i%3)box(-5.4+.42*Math.cos(a),.24+.42*Math.sin(a),2.66,.84,.07,.12,beam,a);
+    }
+    box(-5.96,.14,1.24,2.6,.17,.33,deck,-.09,.49);
+    box(-6.34,.26,1.06,2.23,.19,.29,bark,.18,-.28);
+  });
+  const footings=build(()=>{
+    for(const x of [-7,-4.35])for(const z of [-2.4,-.4])box(x,.15,z,.41,.3,.43,gray);
+    for(const x of [-5.92,-4.74])box(x,.42,2.32,.26,1.1,.49,bark);
+    box(-5.33,.75,2.32,1.58,.16,.21,beam);
+    for(let j=0;j<9;j++)box(-5.33,.13,.03+j*.24,1.24,.14,.22,j%2?deck:beam);
+  });
+  const workshopRebuild=[footings,uprights,canopy];
   const quay=[
     build(()=>{for(const x of [-3.62,-2])box(x,.17,3.31,.16,.18,2.3,bark);}),
     build(()=>{for(let i=0;i<9;i++)box(-2.81,.29,2.24+i*.26,2,.12,.246,i%2?deck:'#b17640');}),
@@ -329,7 +349,7 @@ export function createValley(canvas:HTMLCanvasElement){
   ];
 
   const actors=workActors(world,textures.slice(4).map(map=>map.image as HTMLCanvasElement));
-  const lots=[0,1,2].map(i=>build(()=>workLot(i,{box,tree,pebble,rand,lantern,glow,fence,roof})));
+  const lots=[0,1,2,3].map(i=>build(()=>workLot(i,{box,tree,pebble,rand,lantern,glow,fence,roof})));
   const floor=new T.Mesh(plane,terrainMat);
   floor.rotation.x=-pi/2;floor.scale.set(40,40,1);floor.receiveShadow=true;world.add(floor);
   const chimney=Array.from({length:6},()=>{
@@ -354,7 +374,7 @@ export function createValley(canvas:HTMLCanvasElement){
   function cameraPose(){
     const local=view.site>=0;
     const ratio=width/height,angle=(local?.105:.22)+view.yaw*(local?.6:1),elevation=local?.41:.57;
-    const high=view.stage>=4||view.stage===3&&view.progress>=.68;
+    const high=view.stage>=5||view.stage===4&&view.progress>=.68;
     // Fit the tip of the bell tower and the near end of the bridge at every angle.
     const leftTurn=Math.max(0,.22-angle);
     const span=local?Math.max(7.2,12.55/ratio):Math.max(high?14.35+leftTurn*3.7:13.6,22.8/ratio);
@@ -368,7 +388,7 @@ export function createValley(canvas:HTMLCanvasElement){
   function draw(t:number){
     const time=motion.matches?0:t*.001;
     water.uniforms.clock.value=time;
-    mill.rotation.z=-time*.64;
+    mill.rotation.z=view.stage>=2?-time*.64:0;
     ferry.position.set(-2.71+.11*Math.sin(time),-.11+.043*Math.sin(time*2),4.81);
     ferry.rotation.x=.04*Math.sin(time*1.36);
     for(let i=0;i<chimney.length;i++){
@@ -423,12 +443,14 @@ export function createValley(canvas:HTMLCanvasElement){
       if(motion.matches&&v.strike.item>=0)settle=window.setTimeout(refresh,800);
     }
     const wide=v.site<0;
-    common.visible=stream.visible=valleyGround.visible=mill.visible=wide;
+    common.visible=stream.visible=valleyGround.visible=bankTools.visible=wide;
     floor.visible=!wide;
     lots.forEach((lot,i)=>lot.visible=i===v.site);
-    [quay,bridge,huts,tower].forEach((parts,i)=>parts.forEach((g,j)=>{
+    [quay,workshopRebuild,bridge,huts,tower].forEach((parts,i)=>parts.forEach((g,j)=>{
       g.visible=wide&&(v.stage>i||v.stage===i&&v.progress>=[0,.30,.68][j]);
     }));
+    wreck.visible=wide&&!footings.visible;
+    mill.visible=canopy.visible;
     ruins.visible=wide&&!huts[0].visible;
     ferry.visible=wide&&v.stage>=1;
     actors.update(v.site,v.team,v.strike,performance.now(),motion.matches);

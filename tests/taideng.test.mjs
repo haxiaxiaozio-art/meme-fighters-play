@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 const source=await readFile(new URL('../src/taideng/engine.ts',import.meta.url),'utf8');
 const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
-const {start,advance,act,load,canPay,project,canDeliver,capacity,purseTarget,remaining,plan,profile,preview,eta,importValley,incoming,manualReason,resting,importPrevious,applicants,filled,order,orderStatus}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+const {importManual,millOpen,worksite,start,advance,act,load,canPay,project,canDeliver,capacity,purseTarget,remaining,plan,profile,preview,eta,importValley,incoming,manualReason,resting,importPrevious,applicants,filled,order,orderStatus}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
 
 const hand=(s,item,n=1)=>{
   for(let i=0;i<n;i++){
@@ -24,6 +24,75 @@ function ferry(){
   assert.deepEqual(s.stock,[0,0,0,0,0,20]);
   return s;
 }
+
+function beginWorkshop(s){
+  hand(s,0,4);hand(s,1,3);hand(s,2,4);hand(s,3,3);
+  act(s,{kind:'build'});
+  assert.equal(s.build,18);
+}
+function workshop(){
+  const s=ferry();
+  beginWorkshop(s);advance(s,30000);
+  assert.equal(s.phase,2);
+  assert.deepEqual(s.stock,[0,0,0,0,0,20]);
+  return s;
+}
+
+test('Ferry opens hiring, only the finished watermill opens employee processing and kits',()=>{
+  assert.equal(worksite(start(0),2),3);
+  const s=ferry();
+  assert.equal(project(s.phase).name,'修复水车工坊');
+  assert.deepEqual(plan(s).left,[12,9,4,3,0,0]);
+  s.stock[5]+=30;hire(s,2);
+  function locked(state){
+    assert.equal(millOpen(state),false);
+    assert.equal(worksite(state,3),3);
+    const before=structuredClone(state);
+    for(const item of [2,3,4])assign(state,2,item,3);
+    act(state,{kind:'level',index:2});
+    act(state,{kind:'method',index:1});
+    assert.match(act(state,{kind:'manual',item:4}),/水车工坊/);
+    assert.deepEqual(state,before);
+  }
+  locked(s);beginWorkshop(s);locked(s);
+  advance(s,29000);locked(s);
+  const saved=load(JSON.stringify(s),30000);
+  assert.equal(saved.build,1);advance(saved,30000);
+  assert.equal(millOpen(saved),true);assert.equal(worksite(saved,2),2);
+  assert.equal(project(saved.phase).name,'架起河谷桥');
+  act(saved,{kind:'method',index:1});assert.equal(saved.method,1);
+  act(saved,{kind:'level',index:2});assert.equal(saved.levels[2],2);
+  hand(saved,0,3);hand(saved,1);hand(saved,2,2);hand(saved,3);
+  assign(saved,2,4,1);advance(saved,70000);
+  assert.equal(saved.stock[4],1);assert.equal(saved.jobs[2],resting);
+});
+
+test('v3 bridge funds, rewards and later stages survive, while unstarted bridges require a mill',()=>{
+  for(const [phase,build,next] of [[0,5,0],[1,0,1],[1,27,2],[2,0,3],[3,73,4],[4,0,5],[11,130,12]]){
+    const old={...start(0),phase,build,version:3,auto:phase>=3};
+    const copy=importManual(JSON.stringify(old),0);
+    assert.deepEqual(copy,{...old,phase:next,version:4});
+    if(build===27){
+      advance(copy,27000);
+      assert.equal(copy.phase,3);assert.deepEqual(copy.stock,old.stock);
+    }
+    if(phase===0){
+      advance(copy,60000);assert.equal(copy.phase,1);assert.equal(copy.stock[5],20);
+    }
+  }
+});
+
+test('A prepaid v3 craft finishes once. Further batches wait for construction',()=>{
+  const old=workshop();
+  hire(old,2);hand(old,0,4);assign(old,2,2,3);advance(old,31000);
+  const copy=importManual(JSON.stringify({...old,version:3,phase:1}),31000);
+  advance(copy,151000);
+  assert.equal(copy.stock[2],1);assert.equal(copy.staff[2].remaining,2);
+  assert.equal(orderStatus(copy,2),'等待工坊竣工');
+  beginWorkshop(copy);advance(copy,240000);
+  assert.equal(copy.stock[2],3);assert.equal(copy.jobs[2],resting);
+  assert.equal(copy.staff[2].processed,3);
+});
 
 test('Empty hands: time alone never makes goods, hires, money, or any offline reward',()=>{
   const s=start(0);
@@ -48,13 +117,13 @@ test('Players can earn coins, build through the first festival entirely by hand,
   const s=start(0);
   function make(i,n){
     while(s.stock[i]<n){
-      if(i===2)make(0,s.phase?4:3);
+      if(i===2)make(0,millOpen(s)?4:3);
       if(i===3)make(1,3);
       if(i===4){make(2,2);make(3,1)}
       hand(s,i);
     }
   }
-  for(let phase=0;phase<5;phase++){
+  for(let phase=0;phase<6;phase++){
     const p=project(phase);
     while(s.stock[5]<p.need[5]){
       const req=order(s,0);
@@ -91,7 +160,7 @@ test('Hiring costs coins once, then stops until an explicit order. Finishing 3 b
 });
 
 test('Waiting on a missing input never makes it, stopping a prepaid batch finishes it only once',()=>{
-  const s=ferry();hire(s,2);assign(s,2,4,5);
+  const s=workshop();hire(s,2);assign(s,2,4,5);
   advance(s,120000);assert.equal(s.staff[2].remaining,5);
   hand(s,0,6);hand(s,1,2);hand(s,2,4);hand(s,3,2);
   advance(s,121000);assert.equal(remaining(s,2),15);
@@ -105,20 +174,20 @@ test('Waiting on a missing input never makes it, stopping a prepaid batch finish
 });
 
 test('Only requested artisans process batches in parallel. Saw changes retain prepaid cost and refundable offcuts',()=>{
-  const s=ferry();s.stock[5]=50;
+  const s=workshop();s.stock[5]=50;
   hire(s,3);hire(s,2);
   hand(s,0,15);hand(s,1,8);
   assign(s,3,2,8);assign(s,2,3,3);
-  advance(s,13000);
+  advance(s,31000);
   assert.equal(s.stock[0],41);assert.equal(s.stock[1],21);
   const batch=structuredClone(s.staff[3].task);
   act(s,{kind:'method',index:1});
   assert.deepEqual(s.staff[3].task,batch);
   assert.equal(preview(s,3,2).total,Math.ceil(10000/1.12));
-  advance(s,23000);
+  advance(s,41000);
   assert.equal(s.staff[3].credit[0],4);assert.equal(s.staff[3].returned[0],0);
   assert.equal(s.staff[3].task.method,1);
-  advance(s,32000);
+  advance(s,50000);
   assert.equal(s.staff[3].returned[0],1);assert.equal(s.staff[3].run,1);
   advance(s,240000);
   assert.equal(s.staff[3].boosts,2);assert.equal(s.stock[2],8);
@@ -133,13 +202,13 @@ test('Manual clicks respect reserved capacity and awarded output, even with a pe
   advance(s,18000);assert.equal(s.stock[0],capacity(s));
 });
 test('Forecast and bridge ledger use only assigned quantities, once per prepaid input',()=>{
-  const s=ferry();
+  const s=workshop();
   assert.deepEqual(plan(s).left,[56,24,14,8,3,10]);
   assert.equal(eta(s),null);
   s.stock=[0,0,6,5,1,36];
   assert.deepEqual(plan(s).left,[24,6,6,2,2,0]);
   hire(s,2);assign(s,2,4,2);
-  advance(s,13000);
+  advance(s,31000);
   assert.deepEqual(s.stock.slice(2,5),[4,4,1]);
   assert.equal(plan(s).pending[4],1);
   assert.deepEqual(plan(s).left.slice(2,5),[6,2,1]);
@@ -147,7 +216,7 @@ test('Forecast and bridge ledger use only assigned quantities, once per prepaid 
   assert.equal(canDeliver(s,0,false),true);
   assert.equal(canDeliver(s,0,true),false);
   const time=eta(s);assert.equal(time,31);
-  advance(s,s.at+time*1000);assert.ok(canPay(s,project(1).need));
+  advance(s,s.at+time*1000);assert.ok(canPay(s,project(2).need));
 });
 test('Rerolls affect only unsigned skilled candidates, and resting staff use seats',()=>{
   const s=ferry();s.stock[5]=155;
@@ -166,7 +235,7 @@ test('Rerolls affect only unsigned skilled candidates, and resting staff use sea
 });
 
 test('No implicit caravan and no duplicate manual delivery after a paid order',()=>{
-  const s={...start(0),phase:3,seconds:89,stock:[100,100,55,35,25,0]};
+  const s={...start(0),phase:4,seconds:89,stock:[100,100,55,35,25,0]};
   advance(s,1000);assert.deepEqual(s.orders,[0,0]);
   act(s,{kind:'auto'});advance(s,91000);
   assert.deepEqual(s.orders,[1,1]);
@@ -200,16 +269,16 @@ test('The old river is settled separately and migrated with its active shifts, m
   const original=structuredClone(prior);
   const s=importValley(prior,old.product(prior,2));
   assert.deepEqual(prior,original);
-  assert.equal(s.phase,2);assert.equal(s.jobs[3],resting);assert.equal(s.stock[5],250);
+  assert.equal(s.phase,3);assert.equal(s.jobs[3],resting);assert.equal(s.stock[5],250);
   assert.deepEqual(load(JSON.stringify(s),s.at),s);
   assert.equal(advance(s,19000),0);
 });
 
 test('Two crafts can wait for different inputs while the same bench can only serve one batch at a time',()=>{
-  const s=ferry();s.stock=[8,0,0,0,0,100];
+  const s=workshop();s.stock=[8,0,0,0,0,100];
   hire(s,2);hire(s,3);hire(s,5);
   assign(s,2,2,1);assign(s,3,2,1);assign(s,5,3,1);
-  advance(s,13000);
+  advance(s,31000);
   assert.equal(orderStatus(s,3),'等待工位');
   assert.equal(orderStatus(s,5),'等待石料');
   advance(s,600000);
@@ -220,15 +289,15 @@ test('Two crafts can wait for different inputs while the same bench can only ser
 });
 
 test('An offline save and live seconds finish the same paid work and construction with no extra shifts',()=>{
-  const s=ferry();
+  const s=workshop();
   s.stock=[18,18,8,5,3,120];
   hire(s,3);hire(s,1);
   assign(s,3,2,4);assign(s,1,1,4);act(s,{kind:'build'});
-  advance(s,13500);act(s,{kind:'method',index:2});
-  const offline=load(JSON.stringify(s),13500);
-  for(let i=14;i<=614;i++)advance(s,i*1000+500);
+  advance(s,31500);act(s,{kind:'method',index:2});
+  const offline=load(JSON.stringify(s),31500);
+  for(let i=32;i<=614;i++)advance(s,i*1000+500);
   advance(offline,614500);
-  assert.deepEqual(offline,s);assert.equal(s.phase,2);
+  assert.deepEqual(offline,s);assert.equal(s.phase,3);
   assert.equal(s.staff[1].harvests,4);assert.equal(s.staff[3].processed,4);
   const stock=s.stock.slice();
   assert.equal(advance(s,s.at+48*3600000),86400);
@@ -241,7 +310,7 @@ const sceneJS=ts.transpileModule(sceneSource,{compilerOptions:{target:ts.ScriptT
 const {shifts,siteOf,localMinute,timeLabel,daylight}=await import('data:text/javascript;base64,'+Buffer.from(sceneJS).toString('base64'));
 
 test('The scene follows paid work, including waiting, one final batch and rest without changing production',()=>{
-  const s=ferry();
+  const s=workshop();
   assert.deepEqual(shifts(s),[]);
   hire(s,2);assert.equal(shifts(s)[0].item,-1);
   assign(s,2,4,3);advance(s,s.at+40000);

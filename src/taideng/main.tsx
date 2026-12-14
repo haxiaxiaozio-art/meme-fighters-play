@@ -3,25 +3,26 @@ import {createRoot} from 'react-dom/client';
 import {ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, ClipboardList, Clock3, Hammer,
   House, Leaf, Map, Mountain, Settings2, Sprout, Trees, Users, Volume2, VolumeX, X, ArrowUp, Landmark, Hand, Warehouse} from 'lucide-react';
 import {act,advance,canDeliver,canPay,capacity,tasks,crew,items,jobs,load,maxLevel,order,price,project,
-  saveKey,oldKey,start,visitInterval,purseTarget,orderStatus,type Action,type State,profile,traits,preferred,
+  saveKey,oldKey,priorKey,importManual,millOpen,worksite,start,visitInterval,purseTarget,orderStatus,type Action,type State,profile,traits,preferred,
   applicants,filled,seats,methods,plan,eta,manualReason,handCost,cost,preview,importValley,importPrevious,previousKey,resting,signed} from './engine';
 import * as legacy from './legacy';
-import {opening,siteOf} from './sceneState';
+import {opening} from './sceneState';
 import {ValleyScene} from './ValleyScene';
 import {Item,Face} from './PixelArt';
 import './game.css';
 
 const trial=new URLSearchParams(location.search).get('trial')==='1';
 const key=trial?saveKey+'.trial':saveKey;
+const prior=trial?priorKey+'.trial':priorKey;
 const art='./art/';
-const siteIcons=[Trees,Mountain,House];
+const siteIcons=[Trees,Mountain,House,Hammer];
 const stamp=(sec:number)=>sec>=3600?Math.floor(sec/3600)+' 时 '+Math.floor(sec/60%60)+' 分':sec>=60?Math.floor(sec/60)+' 分 '+sec%60+' 秒':sec+' 秒';
 const positive=(n:number)=>n>0?'+'+n:n;
 const format=(n:number)=>n.toLocaleString('zh-CN');
 const compact=(n:number)=>n>=10000?(Math.floor(n/1000)/10)+'万':format(n);
 const costText=(s:State,id:number)=>handCost(s,id).map((n,i)=>n?items[i]+' ×'+n:'').filter(Boolean).join('、');
 function Picture({phase}:{phase:number}) {
-  return <div className="picture" role="img" aria-label={project(phase).name} style={{backgroundImage:'url('+art+'estate-'+Math.min(phase+1,4)+'.webp)'}}/>;
+  return <div className="picture" role="img" aria-label={project(phase).name} style={{backgroundImage:'url('+art+'valley-stage-'+Math.min(phase+1,5)+'.webp)'}}/>;
 }
 function Bar({value}:{value:number}) {
   return <div className="bar"><i style={{transform:'scaleX('+Math.min(1,value)+')'}}/></div>;
@@ -98,7 +99,8 @@ function Game(){
       try {
         const raw=temporary?null:localStorage.getItem(key);
         try {
-          const migrate=raw===null&&!temporary&&!trial;
+          const v3=raw===null&&!temporary?localStorage.getItem(prior):null;
+          const migrate=raw===null&&v3===null&&!temporary&&!trial;
           const v2=migrate?localStorage.getItem(previousKey):null;
           const v1=migrate&&v2===null?localStorage.getItem(oldKey):null;
           if(v1!==null){
@@ -110,7 +112,7 @@ function Game(){
                 finished:phase<old.phase,notes:['原河谷进度已沿用，旧存档仍保留。']});
               setModal('away');
             }
-          }else s=v2!==null?importPrevious(v2,Date.now()):load(raw,Date.now());
+          }else s=v3!==null?importManual(v3,Date.now()):v2!==null?importPrevious(v2,Date.now()):load(raw,Date.now());
         }
         catch {canStore.current=false;setWarning('本机存档无法读取，原档已保留。本次临时试玩不保存。');}
       } catch {canStore.current=false;setWarning('本机存储不可用，本次临时试玩不保存。');}
@@ -127,7 +129,7 @@ function Game(){
     function onVisibility(){if(document.hidden) save();else tick();}
     function leave(){save();writable.current=false;release?.();}
     function resume(e:PageTransitionEvent){if(e.persisted)location.reload();}
-    if(navigator.locks) void navigator.locks.request(trial?key:oldKey,{ifAvailable:true},async lock=>{
+    if(navigator.locks) void navigator.locks.request(trial?prior:oldKey,{ifAvailable:true},async lock=>{
       if(disposed)return;
       if(!lock){connect(false);return;}
       await new Promise<void>(resolve=>{release=resolve;connect(true);});
@@ -161,12 +163,12 @@ function Game(){
     if(a.kind==='manual'){
       if(typeof modal==='number')setModal(null);
       const qty=game.current.stock[a.item]-before;
-      setSite(siteOf(a.item));
+      setSite(worksite(game.current,a.item));
       if(qty>0){
         setStrike({seq:++sequence.current,item:a.item,at:performance.now(),qty});
       }
     }else if(a.kind==='assign'&&game.current.staff[a.worker].remaining){
-      setSite(siteOf(a.item));
+      setSite(worksite(game.current,a.item));
     }else if(a.kind==='build'&&game.current.build)setSite(-1);
     refresh();save();say(note);
     if(audio.current&&(a.kind!=='manual'||game.current.stock[a.item]>before))ring(a.kind==='build'||a.kind==='deliver');
@@ -177,9 +179,16 @@ function Game(){
   }
   const s=view,p=project(s.phase),cap=capacity(s),ready=canPay(s,p.need),owner=writable.current;
   if(!loaded)return <main className="loading">正在翻开工社账本…</main>;
+  const workshop=millOpen(s),craft=worksite(s,2);
+  const craftItems=workshop?[2,3,4]:[2,3];
+  const visibleSite=site>=2?craft:site;
   const {pending,left,target}=plan(s);
   const timeText=(n:number|null)=>n===null?'还需手作或派工':n===0?'已备齐':stamp(n);
-  const estimate=(!s.build&&s.phase===1)?eta(s):null;
+  function visitCraft(){
+    setSite(craft);setTour(null);setModal(null);
+    requestAnimationFrame(()=>document.querySelector('.valley-frame')?.scrollIntoView({block:'nearest'}));
+  }
+  const estimate=(!s.build&&s.phase===2)?eta(s):null;
   const space=seats(s)-filled(s);
   const hiring=!!applicants(s).length;
   const idle=s.jobs.indexOf(resting);
@@ -190,15 +199,17 @@ function Game(){
       const part=s.build>p.time*.7?0:s.build>p.time*.32?1:2;
       return [
         ['先把木桩钉进河床。','铺好栈板，船就能靠岸了。','挂上码头灯，等船进港。'],
+        ['清掉淤泥，砌稳轮座。','架起梁柱，铺好工坊屋顶。','安好轮叶，等开闸试水。'],
         ['架好两岸之间的桥梁。','一块块铺上桥板。','装好护栏，点亮桥头灯。'],
         ['清理断墙，铺好石基。','竖起木柱，架好屋梁。','盖上屋瓦，生火暖屋。'],
         ['砌好钟楼的底座。','把塔身一层层垒起来。','挂好铜钟，沿路点灯。'],
       ][s.phase]?.[part]??'工匠们正沿着驿路挂灯。';
     }
     if(ready)return '材料已经备齐，可以开工了。';
-    if(!s.phase){
-      if(left[2]&&s.stock[0]>=3)return '木材够了，在水车工坊锯一块木板。';
-      if(left[3]&&s.stock[1]>=3)return '石料够了，在水车工坊烧一块红砖。';
+    if(!workshop){
+      if(left[2]&&s.stock[0]>=3)return '木材够了，在露天手作台锯一块木板。';
+      if(left[3]&&s.stock[1]>=3)return '石料够了，在露天手作台烧一块红砖。';
+      if(s.phase===1&&!s.stock[2]&&!s.stock[3])return '先备木石，再到露天手作台锯板、烧砖修工坊。';
       if(!s.stock[2]&&!s.stock[3])return '先去雾杉林伐木、矿坡采石，攒料修渡口。';
       return left[2]?'还差 '+left[2]+' 块木板，去雾杉林伐木吧。':'还差 '+left[3]+' 块红砖，去灰脊矿坡采石吧。';
     }
@@ -225,11 +236,11 @@ function Game(){
     return <article className={'worksite'+(detail?' detail':'')} key={i}>
       <div className="site-head">
         {team.length?<Face id={team[0]}/>:<span className="site-stamp"><Icon/></span>}
-        <div><h3>{jobs[i]}{s.phase>0&&<small>Lv.{s.levels[i]}</small>}</h3>
-          <p>{team.length?team.map(k=>crew[k].name).join('、'):i===2?'每次加工一份':'亲手采集'}</p></div>
-        {!detail&&<button className="square" aria-label={'管理'+jobs[i]} onClick={()=>setModal(i)}><Settings2/></button>}
+        <div><h3>{jobs[i]}{i!==3&&s.phase>0&&<small>Lv.{s.levels[i]}</small>}</h3>
+          <p>{team.length?team.map(k=>crew[k].name).join('、'):i===3?'只能亲手锯板、烧砖':i===2?'每次加工一份':'亲手采集'}</p></div>
+        {!detail&&i!==3&&<button className="square" aria-label={'管理'+jobs[i]} onClick={()=>setModal(i)}><Settings2/></button>}
       </div>
-      <div className="work-actions">{i<2?workButton(i):[2,3,...s.phase?[4]:[]].map(id=>workButton(id))}</div>
+      <div className="work-actions">{i<2?workButton(i):craftItems.map(id=>workButton(id))}</div>
       {team.length>0&&<div className="running">{team.map(k=>{
         const w=s.staff[k],b=w.task;
         return <div key={k}><span>{crew[k].name} · {tasks[w.recipe]} · 余 {w.remaining+Number(!!b)} 批</span>
@@ -244,7 +255,7 @@ function Game(){
       <strong>{traits[a][0]}</strong> {traits[a][1]}{w.task?.active.includes(a)&&<b> · 生效</b>}</p>)}</div>;
   }
   function dispatchTo(k:number){
-    setWorker(k);setItem(s.staff[k].recipe);setBatches(5);setModal('dispatch');
+    setWorker(k);setItem(!workshop&&s.staff[k].recipe>=2?0:s.staff[k].recipe);setBatches(5);setModal('dispatch');
   }
   function roster(){
     return <div className="roster">
@@ -259,6 +270,7 @@ function Game(){
             <button className="secondary" disabled={!owner||!w.remaining} onClick={()=>send({kind:'stop',worker:k})}>{w.remaining?'收工':'收尾中'}</button>}
           <div className="staff-log">
             <b>{free?'待派工':tasks[w.recipe]+' · 还剩 '+(w.remaining+Number(!!w.task))+' 批'}</b>
+            {!workshop&&s.jobs[k]===2&&<p>{w.task?'已扣料的这一批会做完。':''}{w.remaining>0?'余下批次等水车工坊修好再继续。':''}</p>}
             {traitsList(k)}
             <p>累计完成 {w.harvests+w.processed} 批{w.boosts>0?' · 整批加速 '+w.boosts+' 批':''}
               {w.bonus>0?' · 额外产出 '+w.bonus+' 份':''}{w.returned.map((n,i)=>n?' · 返还'+items[i]+' '+n:'')}</p>
@@ -274,7 +286,8 @@ function Game(){
       <div className="candidate"><Face id={worker}/><div><h3>{c.name} <small>{c.skill}</small></h3><p>{c.talent}</p></div></div>
       {traitsList(worker)}
       <h3 className="sub">做什么</h3>
-      <div className="modes">{tasks.map((name,i)=>(i!==4||s.phase>0)&&<button key={i} className="secondary"
+      {!workshop&&<p className="explain">工坊尚未修好，暂时只能派人伐木和采石。</p>}
+      <div className="modes">{tasks.map((name,i)=>(workshop||i<2)&&<button key={i} className="secondary"
         aria-pressed={i===item} onClick={()=>setItem(i)}><Item id={i}/>{name}</button>)}</div>
       <h3 className="sub">做几批</h3>
       <div className="modes">{[1,3,5,10,20].map(n=><button key={n} className="secondary"
@@ -299,21 +312,21 @@ function Game(){
         <button className="hire-link" onClick={()=>selectTab(1)}>签约还差 {cheapest-s.stock[5]} 金币，去交委托<ArrowRight/></button>}
       {applicants(s).map(k=>{
         const c=crew[k],w=s.staff[k],trained=profile(s,k).length>1,job=preferred(s,k);
-        const after=s.phase===1&&!s.build&&estimate!==0&&space?eta(s,copy=>{
+        const after=s.phase===2&&!s.build&&estimate!==0&&space?eta(s,copy=>{
           copy.jobs[k]=Math.min(job,2);copy.staff[k].recipe=job;copy.staff[k].remaining=10;
         }):null;
         return <section className="applicant" key={k}>
           <div className="candidate"><Face id={k}/><div><h3>{c.name} <small>{trained?'熟练':'普通'}</small></h3>
             <p>{c.skill} · {c.talent}</p></div></div>
           {traitsList(k)}
-          <div className="saving">推荐{tasks[job]} · 首批约 {(preview(s,k,job).total/1000).toFixed(1)} 秒
+          <div className="saving">{!workshop&&job>=2?'修好工坊后可派工 · '+tasks[job]:<>推荐{tasks[job]} · 首批约 {(preview(s,k,job).total/1000).toFixed(1)} 秒</>}
             {after!==null&&<p>若派 10 批，桥料约 {timeText(after)} 备齐</p>}</div>
           <div className="contract">
             {trained?<button className="link" disabled={!owner||!space||s.stock[5]<5} onClick={()=>send({kind:'refresh',worker:k,roll:w.roll})}>换词条 <Item id={5}/>5</button>:
               <small>固定词条</small>}
             <button className="primary" aria-label={'签约'+c.name} disabled={!owner||!space||s.stock[5]<c.cost} onClick={()=>{
               send({kind:'hire',worker:k});
-              if(game.current.jobs[k]===resting){setWorker(k);setItem(job);setBatches(5);setModal('dispatch');}
+              if(game.current.jobs[k]===resting){dispatchTo(k);}
             }}>签约 <Item id={5}/>{c.cost}</button>
           </div>
         </section>;
@@ -324,33 +337,34 @@ function Game(){
   function materials(){
     return <>
       <h3>{p.name}</h3>
-      <p className="explain">每个修缮包还要 2 木板和 1 红砖。下表已把剩余的包拆开计算，已开工的批次只算一次。</p>
+      {!workshop?<p className="explain">在露天手作台用 3 木材锯一块木板，用 3 石料烧一块红砖。工坊竣工后才可派人加工。</p>:<p className="explain">每个修缮包还要 2 木板和 1 红砖。下表已把剩余的包拆开计算，已开工的批次只算一次。</p>}
       <div className="ledger">
         <div><b>物资</b><span>合计需</span><span>库存</span><span>在做</span><b>待做</b></div>
-        {[2,3,4].map(i=><div key={i}><b><Item id={i}/>{items[i]}</b><span>{target[i]}</span>
+        {craftItems.map(i=><div key={i}><b><Item id={i}/>{items[i]}</b><span>{target[i]}</span>
           <span>{s.stock[i]}</span><span>{pending[i]}</span><strong className={left[i]?'bad':'ok'}>{left[i]||'齐'}</strong></div>)}
       </div>
-      <p className="explain">{left[0]||left[1]?'按当前锯法，还需采集 '+[0,1].filter(i=>left[i]).map(i=>items[i]+' ×'+left[i]).join('、')+'。':'原料已足够或正在采集。'}
+      <p className="explain">{left[0]||left[1]?(workshop?'按当前锯法，还需采集 ':'还需采集 ')+[0,1].filter(i=>left[i]).map(i=>items[i]+' ×'+left[i]).join('、')+'。':'原料已足够或正在采集。'}
         {left[5]?'工程款还差 '+left[5]+' 金币。':'工程款已备齐。'}</p>
-      {s.phase===1&&<p className="saving">按已派批次 · {timeText(estimate)}</p>}
+      {s.phase===2&&<p className="saving">按已派批次 · {timeText(estimate)}</p>}
       <div className="auto">
         {left[5]>0&&<button className="secondary" onClick={()=>selectTab(1)}>去交委托</button>}
-        <button className="primary" onClick={()=>setModal(2)}>去水车工坊 <ArrowRight/></button>
+        <button className="primary" onClick={visitCraft}>去{jobs[craft]} <ArrowRight/></button>
       </div>
       {hiring&&space>0&&<button className="hire-link" onClick={()=>setModal('hire')}>渡口招聘 <ChevronRight/></button>}
     </>;
   }
   function siteDetails(i:number){
+    if(i===3)return <p className="explain">工坊还没修好。先在河岸手作，每块板用 3 木材，每块砖用 3 石料。这里不能派工。</p>;
     const isMax=s.levels[i]>=maxLevel(s);
     return <>
       {station(i,true)}
-      {i===2&&s.phase>0&&<>
+      {i===2&&workshop&&<>
         <h3 className="sub">员工锯法</h3>
         <p className="explain">改工法从员工下一批起生效，亲手加工每块固定用 4 木材。顾仓连续做同一种木板，第 6 批起提速 15%。换锯法后重新累计。</p>
         <div className="methods">{methods.map((m,j)=><button key={m.name} className="secondary" aria-pressed={s.method===j} disabled={!owner}
           onClick={()=>send({kind:'method',index:j})}>{m.name}<span>{m.wood} 木 · {m.time} 秒</span></button>)}</div>
       </>}
-      {i===2?<p className="explain">一次做一份，备好材料再动手。{!s.phase&&'修好渡口就能装配修缮包。'}</p>:
+      {i===2?<p className="explain">一次做一份，备好材料再动手。</p>:
         <p className="explain">亲手{tasks[i]}每次收获 3 份{items[i]}，最多存放 {cap} 份。</p>}
       {s.phase>0&&<>
         <div className="upgrade"><div><h3>升级设施</h3><p>{isMax?s.levels[i]===5?'已满级':'重建庄园后可继续升级':'每级增加 50% 员工基础效率'}</p></div>
@@ -369,12 +383,12 @@ function Game(){
           <div><h3>{o.name}</h3><p>{o.from}</p></div>
           <div className="needs">{goods(o.need)}</div>
           <button className="secondary" disabled={!owner||!able} onClick={()=>send({kind:'deliver',index:i,serial:s.orders[i]})}>交付 <Item id={5}/>+{o.gold}</button>
-          {able&&!canDeliver(s,i,true)&&<small>这单会用掉工程备料，工坊需要补做。</small>}
+          {able&&!canDeliver(s,i,true)&&<small>这单会用掉工程备料，交货后需要补做。</small>}
         </article>;
       })}
-      <div className="auto"><p>{s.phase<3?'重建庄园后，可请商队交付余货。':!s.auto?'商队已暂停。':s.stock[5]>=purseTarget(s)?'工程款和 500 金币备用金已备齐，商队暂歇。':
+      <div className="auto"><p>{s.phase<4?'重建庄园后，可请商队交付余货。':!s.auto?'商队已暂停。':s.stock[5]>=purseTarget(s)?'工程款和 500 金币备用金已备齐，商队暂歇。':
         '商队每 90 秒来一次，留足工程成品。下次到访还需 '+stamp(visitInterval-s.seconds%visitInterval)+'。'}已交付 {s.orders[0]+s.orders[1]} 单</p>
-        {s.phase>=3&&<button className="secondary" aria-pressed={s.auto} disabled={!owner} onClick={()=>send({kind:'auto'})}>{s.auto?'自动交付中':'开启自动交付'}</button>}</div>
+        {s.phase>=4&&<button className="secondary" aria-pressed={s.auto} disabled={!owner} onClick={()=>send({kind:'auto'})}>{s.auto?'自动交付中':'开启自动交付'}</button>}</div>
     </div>;
   }
   function bridgeResult(){
@@ -394,17 +408,17 @@ function Game(){
     if(modal==='dispatch')return dispatch();
     if(modal==='hire')return hire();
     if(modal==='plan')return materials();
-    if(typeof modal==='number')return siteDetails(modal);
+    if(typeof modal==='number')return siteDetails(modal>=2?craft:modal);
     if(modal==='stock')return <>
       <p className="explain">各类材料独立存放，上限 {cap} 份。金币没有上限。</p>
-      {items.map((name,i)=><div key={i} className="stored"><Item id={i}/><strong>{name}</strong><span>{i<2?jobs[i]:i===5?'交付委托':i===4&&!s.phase?'修好渡口后开放':costText(s,i)}</span><b>{format(s.stock[i])}</b></div>)}
+      {items.map((name,i)=><div key={i} className="stored"><Item id={i}/><strong>{name}</strong><span>{i<2?jobs[i]:i===5?'交付委托':i===4&&!workshop?'修好工坊后开放':costText(s,i)}</span><b>{format(s.stock[i])}</b></div>)}
       <button className="primary wide" onClick={()=>selectTab(1)}>去交付委托 <ArrowRight/></button></>;
     if(modal==='book')return <>
-      {[0,1,2,3].map(k=><article className="log" key={k}><Picture phase={k}/><div><h3>{project(k).name} <small>{k<s.phase?'已完成':k===s.phase?'当前':'未开始'}</small></h3>
+      {[0,1,2,3,4].map(k=><article className="log" key={k}><Picture phase={k}/><div><h3>{project(k).name} <small>{k<s.phase?'已完成':k===s.phase?'当前':'未开始'}</small></h3>
         <p>{k<s.phase?project(k).done:project(k).unlock}</p></div></article>)}
-      {s.phase>=4&&<p className="explain">长夜灯会已点亮 {s.phase-4} 盏驿灯。每盏灯让委托酬金增加 5%。</p>}</>;
+      {s.phase>=5&&<p className="explain">长夜灯会已点亮 {s.phase-5} 盏驿灯。每盏灯让委托酬金增加 5%。</p>}</>;
     if(modal==='guide')return <div className="guide">
-      <h3>山洪过后</h3><p>一个人从头收拾河谷。伐木、采石每次得 3 份。水车工坊用 3 木材锯一块板、3 石料烧一块砖。先修渡口，再架河谷桥。</p>
+      <h3>山洪过后</h3><p>一个人从头收拾河谷。伐木、采石每次得 3 份。在露天手作台用 3 木材锯一块板、3 石料烧一块砖。先修渡口，再单独修复水车工坊。水车转起来后，可以进工坊、派人加工和装配修缮包，开始为河谷桥备料。</p>
       <h3>逛逛河谷</h3><p>画面下方可以切换总览和三个工区。在工区下方劳作，或从工位直接开工。河谷跟着本地时间亮灯、天黑。预览庄园时可单独看日景和夜景，预览不会改动进度。</p>
       <h3>头一笔工钱</h3><p>修好渡口得 20 金币。交委托也能挣钱，留意交出去的货是不是正在备的工程料。修桥用的木板更厚，手作每块要 4 木材。</p>
       <h3>请个帮手</h3><p>在渡口签约，到「伙伴」派工。每次只做你指定的几批，缺料就等，做完就歇。点「收工」会做完手上这批，取消余下的活。</p>
@@ -424,16 +438,17 @@ function Game(){
       const away=modal==='away'?report:null,done=!away||away.finished;
       return <div className="results">
         {done&&<><Picture phase={s.phase-1}/><h3>{project(s.phase-1).name} · 已完成</h3><p>{project(s.phase-1).done}</p></>}
-        {done&&!away&&s.phase===2&&bridgeResult()}
+        {done&&!away&&s.phase===3&&bridgeResult()}
         {away&&<><p>离开了 {stamp(away.time)}{away.time>86400?'，按 24 小时结算':''}。{away.orders>0?'商队交付了 '+away.orders+' 单。':''}</p>
           <div className="deltas">{away.delta.some(Boolean)?away.delta.map((n,i)=>n!==0&&<span key={i}><Item id={i}/>{items[i]} {positive(n)}</span>):<p>库存没有变化。看看是否缺料或已满仓。</p>}</div></>}
         {away&&away.notes.map(note=><p className="saving" key={note}>{note}</p>)}
         {done&&s.phase===1&&hiring&&space>0&&<button className="primary wide" onClick={()=>setModal('hire')}>去渡口招聘 <Users/></button>}
-        <button className={(done&&s.phase===1?'secondary':'primary')+' wide'} onClick={()=>setModal(null)}>回到工社 <ArrowRight/></button>
+        {done&&s.phase===2&&<button className="primary wide" onClick={visitCraft}>前往水车工坊 <ArrowRight/></button>}
+        <button className={(done&&s.phase<=2?'secondary':'primary')+' wide'} onClick={()=>setModal(null)}>回到工社 <ArrowRight/></button>
       </div>;
     }
   }
-  const title=typeof modal==='number'?jobs[modal]:modal?{dispatch:'安排工位',plan:'工程备料',hire:'渡口招聘',book:'河谷图鉴',stock:'工社仓库',guide:'经营手册',reset:'重新开始？',away:'欢迎回来',done:'河谷来信'}[modal]:'';
+  const title=typeof modal==='number'?jobs[modal>=2?craft:modal]:modal?{dispatch:'安排工位',plan:'工程备料',hire:'渡口招聘',book:'河谷图鉴',stock:'工社仓库',guide:'经营手册',reset:'重新开始？',away:'欢迎回来',done:'河谷来信'}[modal]:'';
   const count=filled(s),orderCount=[0,1].filter(i=>canDeliver(s,i,false)).length;
   return <>
     <a className="skip" href="#desk">跳到工位</a>
@@ -454,12 +469,12 @@ function Game(){
         <span className="warehouse"><Warehouse/><ChevronRight/></span>
       </button>
       <div className="layout">
-        <ValleyScene tour={tour} show={setTour} s={s} strike={strike} site={site} select={setSite} manage={setModal}
-          controls={<div className="work-actions">{site>=0&&(site<2?workButton(site,true):
-            [2,3,...s.phase?[4]:[]].map(id=>workButton(id,true)))}</div>}
+        <ValleyScene tour={tour} show={setTour} s={s} strike={strike} site={visibleSite} select={setSite} manage={setModal}
+          controls={<div className="work-actions">{visibleSite>=0&&(visibleSite<2?workButton(visibleSite,true):
+            craftItems.map(id=>workButton(id,true)))}</div>}
           notice={modal===null?notice:''}/>
         <aside className="project">
-          <div className="chapter"><span><Landmark/>河谷重建</span><button aria-label="查看工程进度" onClick={()=>setModal('book')}>{s.phase<4?'0'+(s.phase+1)+' / 04':'长夜灯会'} <ChevronRight/></button></div>
+          <div className="chapter"><span><Landmark/>河谷重建</span><button aria-label="查看工程进度" onClick={()=>setModal('book')}>{s.phase<5?'0'+(s.phase+1)+' / 05':'长夜灯会'} <ChevronRight/></button></div>
           <Picture phase={s.phase}/>
           <div className="paper">
             <div className="project-name"><h2>{p.name}</h2><span><Clock3/>{stamp(s.build||p.time)}</span></div>
@@ -477,7 +492,7 @@ function Game(){
                   !filled(s)&&space>0&&s.stock[5]>=14?
                   <button className="primary" onClick={()=>setModal('hire')}>渡口招聘<Users/></button>:
                   left[5]>0?<button className="secondary" onClick={()=>selectTab(1)}>去交委托<ArrowRight/></button>:
-                  <button className="secondary" onClick={()=>setModal(2)}>去工坊<ArrowRight/></button>}
+                  <button className="secondary" onClick={visitCraft}>{workshop?'去工坊':'去手作台'}<ArrowRight/></button>}
               </div>}
               <button className="primary wide" disabled={!owner||!!s.build||!ready} onClick={()=>send({kind:'build'})}>
                 <i style={{transform:'scaleX('+(s.build?1-s.build/p.time:fill)+')'}}/>
@@ -494,7 +509,7 @@ function Game(){
             {s.phase>0&&hiring&&space>0?<button className="energy" onClick={()=>setModal('hire')}>渡口招聘<ChevronRight/></button>:
               <button className="energy" onClick={()=>setModal('guide')}><Hand/>亲手劳作</button>}
           </div>
-          {tab===0?[0,1,2].map(i=>station(i)):tab===1?orders():roster()}
+          {tab===0?[0,1,craft].map(i=>station(i)):tab===1?orders():roster()}
         </section>
       </div>
       <footer><a href="../../"><ArrowLeft/>原型馆</a><span>{warning?'请查看存档提示':'本机保存 · 仅已派的活会继续'}</span></footer>

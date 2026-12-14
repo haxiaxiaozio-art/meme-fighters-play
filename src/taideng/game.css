@@ -425,11 +425,13 @@ dialog header button {color:var(--sheet)!important; border:0!important}
 .view-buttons button:last-child {border-left:1px solid #ffe6a842;margin-left:5px;padding-left:16px}
 .view-buttons button:enabled:hover {color:#ffd578;background:#28624d}
 .site-tabs,.tour-steps {display:grid;grid-template-columns:.74fr repeat(3,1fr);background:#f5ecd5;border-bottom:1px solid #c8b993}
-.tour-steps {grid-template-columns:repeat(5,1fr);border:0}
+.site-tabs:has(:disabled) {grid-template-columns:.73fr .94fr .94fr 1.08fr 1.21fr}
+.site-tabs button:disabled {color:#786b50;background:#ebe2ca;opacity:1;cursor:not-allowed}
+.tour-steps {grid-template-columns:repeat(6,1fr);border:0}
 .site-tabs button,.tour-steps button {min-height:47px;font-weight:bold;font-size:15px;line-height:1.3;color:#4c4f3a;border-right:1px solid #dfd3b5}
 .site-tabs button:last-child,.tour-steps button:last-child {border:0}
 .site-tabs button[aria-pressed=true],.tour-steps button[aria-pressed=true] {color:#fff6d8;background:#245d49;box-shadow:inset 0 -3px #e8bb5d}
-.site-tabs button:hover:not([aria-pressed=true]),.tour-steps button:hover:not([aria-pressed=true]) {background:#e6d7ac}
+.site-tabs button:enabled:hover:not([aria-pressed=true]),.tour-steps button:hover:not([aria-pressed=true]) {background:#e6d7ac}
 .site-tabs small {display:block;line-height:1.2;font:400 11px/1.45 "Microsoft YaHei",sans-serif;color:inherit}
 .site-controls {min-height:61px;padding:6px 13px;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--secondary)}
 .site-controls .square {background:none;border:0;color:var(--green)}
@@ -458,6 +460,9 @@ dialog header button {color:var(--sheet)!important; border:0!important}
   .view-buttons button:last-child {padding-left:7px;margin-left:0}
   .site-tabs button,.tour-steps button {min-height:42px;font-size:12px;gap:3px}
   .site-tabs svg {width:14px;height:14px}
+  .site-tabs:has(:disabled) svg {display:none}
+  .site-tabs button,.tour-steps button {padding-inline:1px}
+  .site-tabs:has(:disabled) button,.tour-steps button {font-size:clamp(10px,3.3vw,12px)}
   .site-controls {min-height:42px;padding:6px;gap:5px;font-size:12px}
   .site-controls .square {width:30px}
   .site-controls .work-actions {flex:1;min-width:0}
