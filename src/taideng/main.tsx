@@ -3,9 +3,10 @@ import {createRoot} from 'react-dom/client';
 import {ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, ClipboardList, Clock3, Hammer,
   House, Leaf, Map, Mountain, Settings2, Sprout, Trees, Users, Volume2, VolumeX, X, ArrowUp, Landmark, Hand, Warehouse} from 'lucide-react';
 import {act,advance,canDeliver,canPay,capacity,tasks,crew,items,jobs,load,maxLevel,order,price,project,
-  saveKey,oldKey,start,status,visitInterval,purseTarget,orderStatus,type Action,type State,profile,traits,preferred,
-  applicants,filled,seats,methods,plan,eta,manualReason,handCost,cost,current,preview,importValley,importPrevious,previousKey,resting,signed} from './engine';
+  saveKey,oldKey,start,visitInterval,purseTarget,orderStatus,type Action,type State,profile,traits,preferred,
+  applicants,filled,seats,methods,plan,eta,manualReason,handCost,cost,preview,importValley,importPrevious,previousKey,resting,signed} from './engine';
 import * as legacy from './legacy';
+import {opening,siteOf} from './sceneState';
 import {ValleyScene} from './ValleyScene';
 import {Item,Face} from './PixelArt';
 import './game.css';
@@ -44,7 +45,9 @@ function ring(high=false) {
 function Game(){
   const game=useRef(start(0)), writable=useRef(false), canStore=useRef(false), audio=useRef(false);
   const [worker,setWorker]=useState(0),[item,setItem]=useState(0),[batches,setBatches]=useState(5);
-  const [focus,setFocus]=useState(-1);
+  const [strike,setStrike]=useState(opening),[site,setSite]=useState(-1);
+  const [tour,setTour]=useState<number|null>(null);
+  const sequence=useRef(0);
   const [loaded,setLoaded]=useState(false),[view,setView]=useState(game.current);
   const [notice,setNotice]=useState(''),[warning,setWarning]=useState(''),[modal,setModal]=useState<Modal>(null);
   const [tab,setTab]=useState(0),[report,setReport]=useState<Report|null>(null),[muted,setMuted]=useState(true);
@@ -70,6 +73,7 @@ function Game(){
     const s=game.current,before=s.stock.slice(),phase=s.phase,orders=s.orders[0]+s.orders[1],now=Date.now();
     const away=Math.floor((now-s.at)/1000);
     const snapshot=away>=30?structuredClone(s):null;
+    const running=away===1?s.staff.map(w=>w.task):[];
     if(!advance(s,now))return;
     const finished=phase<s.phase;
     if(away>=30&&(finished||before.some((n,i)=>n!==s.stock[i])||snapshot!.staff.some(w=>w.task||w.remaining))){
@@ -77,6 +81,10 @@ function Game(){
       setModal('away');
     } else if(finished){
       setModal('done'); if(audio.current) ring(true);
+    } else if(running.length){
+      const receipts=running.flatMap((t,k)=>t&&t!==s.staff[k].task?
+        [crew[k].name+' · '+items[t.item]+' +'+t.qty+(s.jobs[k]===resting?'，已收工':'')]:[]);
+      if(receipts.length)say(receipts.join('　'));
     }
     refresh();save();
   }
@@ -147,9 +155,21 @@ function Game(){
     if(!writable.current)return;
     const phase=game.current.phase;tick();
     if(game.current.phase!==phase)return;
-    if(a.kind==='manual'&&!manualReason(game.current,a.item))setFocus(a.item);
-    const note=act(game.current,a);refresh();save();say(note);
-    if(audio.current)ring(a.kind==='build'||a.kind==='deliver');
+    const before=a.kind==='manual'?game.current.stock[a.item]:0;
+    const note=act(game.current,a);
+    if(a.kind==='manual'||a.kind==='assign'||a.kind==='build')setTour(null);
+    if(a.kind==='manual'){
+      if(typeof modal==='number')setModal(null);
+      const qty=game.current.stock[a.item]-before;
+      setSite(siteOf(a.item));
+      if(qty>0){
+        setStrike({seq:++sequence.current,item:a.item,at:performance.now(),qty});
+      }
+    }else if(a.kind==='assign'&&game.current.staff[a.worker].remaining){
+      setSite(siteOf(a.item));
+    }else if(a.kind==='build'&&game.current.build)setSite(-1);
+    refresh();save();say(note);
+    if(audio.current&&(a.kind!=='manual'||game.current.stock[a.item]>before))ring(a.kind==='build'||a.kind==='deliver');
   }
   function selectTab(n:number){
     setModal(null);setTab(n);
@@ -191,12 +211,13 @@ function Game(){
   function goods(cost:readonly number[]){
     return cost.map((n,i)=>!n?null:<span className="good" key={i}><Item id={i}/>{items[i]} <b className={s.stock[i]>=n?'ok':''}>{n}</b></span>);
   }
-  function toast(){return <div role="status" className={'toast'+(notice?' show':'')}>{notice}</div>;}
-  function workButton(id:number){
+  function dialogNote(){return <div role="status" className={'dialog-note'+(notice?' show':'')}>{notice}</div>;}
+  function workButton(id:number,quick=false){
     const why=manualReason(s,id);
-    return <button key={id} className="secondary handwork" disabled={!owner||!!why}
-      aria-label={tasks[id]} title={why||tasks[id]} onClick={()=>send({kind:'manual',item:id})}>
-      <Item id={id}/><span>{tasks[id]}<small>{id<2?why||items[id]+' +'+Math.min(3,cap-s.stock[id]-pending[id]):costText(s,id)}</small></span>
+    return <button key={id} className="secondary handwork" disabled={!owner} data-blocked={!!why}
+      aria-label={(quick?'就地':'')+tasks[id]} title={why||tasks[id]} onClick={()=>send({kind:'manual',item:id})}>
+      <Item id={id}/><span>{tasks[id]}<small>{id<2?why||items[id]+' +'+Math.min(3,cap-s.stock[id]-pending[id]):why||costText(s,id)}</small></span>
+      {strike.item===id&&notice===items[id]+' +'+strike.qty&&<i className="earned" key={strike.seq} aria-hidden="true">+{strike.qty}</i>}
     </button>;
   }
   function station(i:number,detail=false){
@@ -208,7 +229,7 @@ function Game(){
           <p>{team.length?team.map(k=>crew[k].name).join('、'):i===2?'每次加工一份':'亲手采集'}</p></div>
         {!detail&&<button className="square" aria-label={'管理'+jobs[i]} onClick={()=>setModal(i)}><Settings2/></button>}
       </div>
-      <div className="work-actions">{i<2?workButton(i):[2,3,...s.phase?[4]:[]].map(workButton)}</div>
+      <div className="work-actions">{i<2?workButton(i):[2,3,...s.phase?[4]:[]].map(id=>workButton(id))}</div>
       {team.length>0&&<div className="running">{team.map(k=>{
         const w=s.staff[k],b=w.task;
         return <div key={k}><span>{crew[k].name} · {tasks[w.recipe]} · 余 {w.remaining+Number(!!b)} 批</span>
@@ -265,7 +286,7 @@ function Game(){
       {shortage&&<p className="explain bad">这批原料还不够。派工后会等你补料。</p>}
       <p className="explain">做完就收工。离开期间只继续你派的活，最长结算 24 小时。</p>
       <button className="primary wide" disabled={!owner||s.jobs[worker]!==resting} onClick={()=>{
-        send({kind:'assign',worker,item,count:batches});selectTab(0);
+        send({kind:'assign',worker,item,count:batches});setModal(null);setTab(0);
       }}>确认派工 · {tasks[item]} {batches} 批</button>
     </>;
   }
@@ -384,6 +405,7 @@ function Game(){
       {s.phase>=4&&<p className="explain">长夜灯会已点亮 {s.phase-4} 盏驿灯。每盏灯让委托酬金增加 5%。</p>}</>;
     if(modal==='guide')return <div className="guide">
       <h3>山洪过后</h3><p>一个人从头收拾河谷。伐木、采石每次得 3 份。水车工坊用 3 木材锯一块板、3 石料烧一块砖。先修渡口，再架河谷桥。</p>
+      <h3>逛逛河谷</h3><p>画面下方可以切换总览和三个工区。在工区下方劳作，或从工位直接开工。河谷跟着本地时间亮灯、天黑。预览庄园时可单独看日景和夜景，预览不会改动进度。</p>
       <h3>头一笔工钱</h3><p>修好渡口得 20 金币。交委托也能挣钱，留意交出去的货是不是正在备的工程料。修桥用的木板更厚，手作每块要 4 木材。</p>
       <h3>请个帮手</h3><p>在渡口签约，到「伙伴」派工。每次只做你指定的几批，缺料就等，做完就歇。点「收工」会做完手上这批，取消余下的活。</p>
       <h3>离开工社</h3><p>没派工时，工社静悄悄的。已派的活和已开工的工程可继续，开启商队后还能交付余货，最多计算 24 小时。进度保存在当前浏览器。</p>
@@ -396,7 +418,7 @@ function Game(){
         if(!owner||!canStore.current)return;
         try{localStorage.setItem(key,JSON.stringify(fresh));}
         catch{say('存储失败，进度未重置');return;}
-        game.current=fresh;setFocus(-1);refresh();setTab(0);setWarning('');setModal(null);
+        game.current=fresh;setSite(-1);setStrike(opening);setTour(null);refresh();setTab(0);setWarning('');setModal(null);
       }}>确认清除并重开</button></div></>;
     if(modal==='done'||(modal==='away'&&report)){
       const away=modal==='away'?report:null,done=!away||away.finished;
@@ -428,19 +450,14 @@ function Game(){
       {trial&&<div className="trial">开局试玩 · 进度独立保存<a href="./">返回原工社<ArrowRight/></a></div>}
       {warning&&<p className="warning" role="alert">{warning}</p>}
       <button className="stock" aria-label="查看工社仓库" onClick={()=>setModal('stock')}>
-        {items.map((name,i)=><span className={'resource'+(i===5?' coin':'')} key={i}><Item id={i}/><span>{name}</span><b>{compact(s.stock[i])}</b></span>)}
+        {items.map((name,i)=><span className={'resource'+(i===5?' coin':'')} key={i}><Item id={i}/><span>{name}</span><b key={s.stock[i]} className="stock-count">{compact(s.stock[i])}</b></span>)}
         <span className="warehouse"><Warehouse/><ChevronRight/></span>
       </button>
       <div className="layout">
-        <ValleyScene phase={s.phase} progress={s.build?1-s.build/p.time:-1} focus={focus} jobs={s.jobs}>
-          {[0,2,1].map(i=>{
-            const why=status(s,i),Icon=siteIcons[i],t=current(s,i);
-            return <button key={i} className={'pin pin'+i} onClick={()=>setModal(i)} aria-label={'进入'+jobs[i]}>
-              <span><Icon/>{jobs[i]}<ChevronRight/></span>{t&&!why&&<Bar value={1-t.left/t.total}/>}
-              <small>{why||(t&&tasks[t.item]+' · '+stamp(Math.ceil(t.left/1000)))}</small>
-            </button>;
-          })}
-        </ValleyScene>
+        <ValleyScene tour={tour} show={setTour} s={s} strike={strike} site={site} select={setSite} manage={setModal}
+          controls={<div className="work-actions">{site>=0&&(site<2?workButton(site,true):
+            [2,3,...s.phase?[4]:[]].map(id=>workButton(id,true)))}</div>}
+          notice={modal===null?notice:''}/>
         <aside className="project">
           <div className="chapter"><span><Landmark/>河谷重建</span><button aria-label="查看工程进度" onClick={()=>setModal('book')}>{s.phase<4?'0'+(s.phase+1)+' / 04':'长夜灯会'} <ChevronRight/></button></div>
           <Picture phase={s.phase}/>
@@ -482,7 +499,7 @@ function Game(){
       </div>
       <footer><a href="../../"><ArrowLeft/>原型馆</a><span>{warning?'请查看存档提示':'本机保存 · 仅已派的活会继续'}</span></footer>
     </main>
-    {modal===null&&toast()}
+
     <dialog aria-labelledby="dialog-title" ref={dialog} onCancel={()=>setModal(null)} onClick={e=>{
       if(e.target===e.currentTarget){
         const box=e.currentTarget.getBoundingClientRect();
@@ -490,7 +507,7 @@ function Game(){
       }
     }}>
       <header><h2 id="dialog-title">{title}</h2><button className="square" aria-label="关闭" onClick={()=>setModal(null)}><X/></button></header>
-      <div className="inside">{content()}</div>{modal!==null&&toast()}
+      <div className="inside">{content()}</div>{modal!==null&&dialogNote()}
     </dialog>
   </>;
 }

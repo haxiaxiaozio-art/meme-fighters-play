@@ -235,3 +235,34 @@ test('An offline save and live seconds finish the same paid work and constructio
   assert.deepEqual(s.stock,stock);
   assert.equal(advance(s,s.at),0);
 });
+
+const sceneSource=await readFile(new URL('../src/taideng/sceneState.ts',import.meta.url),'utf8');
+const sceneJS=ts.transpileModule(sceneSource,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
+const {shifts,siteOf,localMinute,timeLabel,daylight}=await import('data:text/javascript;base64,'+Buffer.from(sceneJS).toString('base64'));
+
+test('The scene follows paid work, including waiting, one final batch and rest without changing production',()=>{
+  const s=ferry();
+  assert.deepEqual(shifts(s),[]);
+  hire(s,2);assert.equal(shifts(s)[0].item,-1);
+  assign(s,2,4,3);advance(s,s.at+40000);
+  assert.deepEqual(shifts(s),[{id:2,item:4,working:false,count:0}]);
+  hand(s,0,3);hand(s,1);hand(s,2,2);hand(s,3);
+  advance(s,s.at+1000);act(s,{kind:'stop',worker:2});
+  assert.deepEqual(shifts(s),[{id:2,item:4,working:true,count:0}]);
+  const snapshot=structuredClone(s);
+  for(let n=0;n<60;n++)shifts(s);
+  assert.deepEqual(s,snapshot);
+  advance(s,s.at+25000);
+  assert.deepEqual(shifts(s),[{id:2,item:-1,working:false,count:1}]);
+  assert.deepEqual([0,1,2,3,4].map(siteOf),[0,1,2,2,2]);
+});
+test('Light follows the device clock through dawn, twilight and midnight',()=>{
+  assert.equal(timeLabel(localMinute(new Date(2026,0,1,8,3,45))),'08:03');
+  assert.equal(timeLabel(0),'00:00');
+  assert.equal(daylight(0).day,0);
+  assert.equal(daylight(720).day,1);
+  assert.ok(daylight(390).day>daylight(330).day);
+  assert.ok(daylight(1150).day<daylight(1100).day);
+  assert.ok(daylight(1110).warmth>.5);
+  assert.ok(Math.abs(daylight(1439).azimuth-daylight(0).azimuth)<.01);
+});

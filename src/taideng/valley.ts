@@ -1,7 +1,11 @@
 import * as T from 'three';
 import {dice,foliage,foreman,groundMap,worker} from './pixels';
 
-export type ValleyView={stage:number,progress:number,night:boolean,yaw:number,focus:number,jobs:number[]};
+import {workLot} from './lots';
+import {workActors} from './actors';
+import {daylight,opening,type Shift,type Strike} from './sceneState';
+
+export type ValleyView={stage:number,progress:number,clock:number,yaw:number,site:number,strike:Strike,team:Shift[]};
 const vertex=`
 varying vec2 vUv;
 void main(){ vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
@@ -158,15 +162,14 @@ export function createValley(canvas:HTMLCanvasElement){
     const geo=new T.PlaneGeometry(40,max-min);
     const uv=geo.getAttribute('uv');
     for(let j=0;j<uv.count;j++)uv.setY(j,1-(min+20+(1-uv.getY(j))*(max-min))/40);
-    const mesh=new T.Mesh(geo,terrainMat);mesh.rotation.x=-pi/2;mesh.position.z=(min+max)/2;mesh.receiveShadow=true;world.add(mesh);
+    const mesh=new T.Mesh(geo,terrainMat);mesh.rotation.x=-pi/2;mesh.position.z=(min+max)/2;mesh.receiveShadow=true;valleyGround.add(mesh);
   }
+  const valleyGround=new T.Group();world.add(valleyGround);
   bank(-20,2.35);bank(5.6,20);
   const water=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:river,uniforms:{clock:{value:0},night:{value:0}}});
   const stream=new T.Mesh(plane,water);stream.scale.set(40,3.4,1);stream.position.set(0,-.29,4);stream.rotation.x=-pi/2;world.add(stream);
 
-  let hero!:T.Mesh;
-  const helpers:T.Mesh[]=[];
-  build(()=>{
+  const common=build(()=>{
     for(const z of [2.3,5.65]){
       box(0,-.32,z,40,.62,.3,gray);
       for(let i=0;i<92;i++){
@@ -217,8 +220,7 @@ export function createValley(canvas:HTMLCanvasElement){
     box(6.9,.37,-.64,.85,.66,.15,trim);piece(2,6.9,.24,-.52,.62,.28,.04,'#ff8128');glow(6.9,.3,-.35,2.4);
     for(let i=0;i<12;i++)box(7.68+i%4*.34,.09+Math.floor(i/4)*.19,-.46,.325,.18,.42,i%2?red:'#d46d37');
     lantern(-4.1,.67);lantern(5.14,.62);
-    for(let k=0;k<9;k++)helpers.push(tree(k+5,0,0,1.54));
-    hero=tree(4,-1.42,.68,1.89);
+
   });
   const ruins=build(()=>{
     // The old hearth and a few rafters mark the footprint of the house.
@@ -326,6 +328,10 @@ export function createValley(canvas:HTMLCanvasElement){
     })
   ];
 
+  const actors=workActors(world,textures.slice(4).map(map=>map.image as HTMLCanvasElement));
+  const lots=[0,1,2].map(i=>build(()=>workLot(i,{box,tree,pebble,rand,lantern,glow,fence,roof})));
+  const floor=new T.Mesh(plane,terrainMat);
+  floor.rotation.x=-pi/2;floor.scale.set(40,40,1);floor.receiveShadow=true;world.add(floor);
   const chimney=Array.from({length:6},()=>{
     const puff=new T.Mesh(cube,new T.MeshBasicMaterial({color:0xe5e5cc,transparent:true,depthWrite:false}));
     huts[2].add(puff);return puff;
@@ -344,19 +350,21 @@ export function createValley(canvas:HTMLCanvasElement){
   const screen=new T.OrthographicCamera(-1,1,1,-1,0,2);screen.position.z=1;
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   let frame=0,onscreen=true,last=0,width=0,height=0,disposed=false;
-  let view:ValleyView={stage:0,progress:0,night:false,yaw:0,focus:-1,jobs:[]};
+  let view:ValleyView={stage:0,progress:0,clock:750,yaw:0,site:-1,strike:opening,team:[]};
   function cameraPose(){
-    const ratio=width/height,angle=.22+view.yaw,elevation=.57;
+    const local=view.site>=0;
+    const ratio=width/height,angle=(local?.105:.22)+view.yaw*(local?.6:1),elevation=local?.41:.57;
     const high=view.stage>=4||view.stage===3&&view.progress>=.68;
     // Fit the tip of the bell tower and the near end of the bridge at every angle.
     const leftTurn=Math.max(0,.22-angle);
-    const span=Math.max(high?14.35+leftTurn*3.7:13.6,22.8/ratio);
-    const center=high?1.61+leftTurn*.52:.84;
+    const span=local?Math.max(7.2,12.55/ratio):Math.max(high?14.35+leftTurn*3.7:13.6,22.8/ratio);
+    const center=local?1.37:high?1.61+leftTurn*.52:.84;
     camera.left=-span*ratio/2;camera.right=-camera.left;camera.top=span/2;camera.bottom=-camera.top;
     camera.position.set(Math.sin(angle)*Math.cos(elevation)*32,center+Math.sin(elevation)*32,Math.cos(angle)*Math.cos(elevation)*32);
     camera.lookAt(0,center,0);camera.updateProjectionMatrix();
     for(const s of sprites)s.rotation.y=angle;
   }
+  let day=1;
   function draw(t:number){
     const time=motion.matches?0:t*.001;
     water.uniforms.clock.value=time;
@@ -367,20 +375,18 @@ export function createValley(canvas:HTMLCanvasElement){
       const puff=chimney[i],t=(time*.23+i/6)%1;
       puff.position.set(1.86+t*t*1.24,5.16+1.87*t,-3.36);
       puff.scale.setScalar(.17+.57*t);puff.rotation.y=t*3;
-      puff.material.opacity=(view.night?.2:.46)*(1-t);
+      puff.material.opacity=(.2+day*.26)*(1-t);
     }
-    for(const [i,s] of helpers.entries()){
-      if(s.visible)s.position.y=.8+.055*Math.sin(time*4+i*2);
-    }
+    actors.draw(t,sprites[0].rotation.y,motion.matches);
     for(let j=0;j<seeds.length;j++){
       const [x,y,z]=seeds[j],i=j*3;
       dust[i]=x+.47*Math.sin(time*.54+j);dust[i+1]=y+.39*Math.cos(time*.8+j*2);dust[i+2]=z;
     }
     motes.attributes.position.needsUpdate=true;
-    for(const fire of fires)fire.material.opacity=(view.night?.94:.47)+Math.sin(time*4+fire.position.x)*.08;
+    for(const fire of fires)fire.material.opacity=(.94-day*.47)+Math.sin(time*4+fire.position.x)*.08;
     renderer.setRenderTarget(target);renderer.render(world,camera);
     renderer.setRenderTarget(null);renderer.render(quad,screen);
-    canvas.dataset.ready='true';canvas.dataset.stage=String(view.stage);
+    if(canvas.dataset.ready!=='true')canvas.dataset.ready='true';
   }
   function animate(t:number){
     if(disposed||motion.matches||!onscreen||document.hidden)return;
@@ -408,34 +414,42 @@ export function createValley(canvas:HTMLCanvasElement){
   const visibility=new IntersectionObserver(([entry])=>{onscreen=entry.isIntersecting;refresh()});
   resize.observe(canvas);visibility.observe(canvas);
   document.addEventListener('visibilitychange',refresh);motion.addEventListener('change',refresh);
+  let settle=0;
   function set(v:ValleyView){
+    const newAction=v.strike.seq!==view.strike.seq;
     view=v;
+    if(newAction){
+      clearTimeout(settle);
+      if(motion.matches&&v.strike.item>=0)settle=window.setTimeout(refresh,800);
+    }
+    const wide=v.site<0;
+    common.visible=stream.visible=valleyGround.visible=mill.visible=wide;
+    floor.visible=!wide;
+    lots.forEach((lot,i)=>lot.visible=i===v.site);
     [quay,bridge,huts,tower].forEach((parts,i)=>parts.forEach((g,j)=>{
-      g.visible=v.stage>i||v.stage===i&&v.progress>=[0,.30,.68][j];
+      g.visible=wide&&(v.stage>i||v.stage===i&&v.progress>=[0,.30,.68][j]);
     }));
-    ruins.visible=!huts[0].visible;
-    ferry.visible=v.stage>=1;
-    const station=[[-7.45,1.34],[7.9,1.32],[-4.89,.86],[6.34,1.35],[-.34,.7]][v.focus]??[-1.42,.68];
-    const occupied=[0,0,0];
-    helpers.forEach((s,k)=>{
-      const job=v.jobs[k]??-1;
-      s.visible=job>=0;
-      if(!s.visible)return;
-      const index=occupied[job]++,offset=index%3;
-      const x=[-6.37,6.96,-3.38][job]+offset*(job===1?-.89:.89);
-      s.position.x=x;s.position.z=.5+Math.floor(index/3)*.61;
-    });
-    hero.position.x=station[0];hero.position.z=station[1];
-    sky.color.set(v.night?0x869bef:0xffefca);sky.intensity=v.night?.83:1.94;
-    sun.color.set(v.night?0xa4c6ff:0xffdfa4);sun.intensity=v.night?.88:2.55;
-    mist.color.set(v.night?0x36416a:0xffdeb0);
-    water.uniforms.night.value=post.uniforms.dark.value=Number(v.night);
-    sparks.material.opacity=v.night?1:.51;
+    ruins.visible=wide&&!huts[0].visible;
+    ferry.visible=wide&&v.stage>=1;
+    actors.update(v.site,v.team,v.strike,performance.now(),motion.matches);
+    const lightState=daylight(v.clock),{warmth,azimuth}=lightState;
+    day=lightState.day;
+    sky.color.set(0x869bef).lerp(new T.Color(0xffefca),day);
+    sky.intensity=.91+day*1.03;
+    sun.color.set(0xa4c6ff).lerp(new T.Color(0xffdfa4),day).lerp(new T.Color(0xff9853),warmth);
+    sun.intensity=.96+day*1.59;
+    sun.position.set(azimuth*15-3,10+day*8-warmth*4,8);
+    mist.color.set(0x36416a).lerp(new T.Color(0xffdeb0),day).lerp(new T.Color(0xffbb7b),warmth*.52);
+    water.uniforms.night.value=post.uniforms.dark.value=1-day;
+    sparks.material.opacity=1-day*.49;
+    canvas.dataset.stage=String(v.stage);
+    canvas.dataset.site=String(v.site);
     refresh();
   }
   return {set,dispose(){
-    disposed=true;cancelAnimationFrame(frame);resize.disconnect();visibility.disconnect();
+    disposed=true;clearTimeout(settle);cancelAnimationFrame(frame);resize.disconnect();visibility.disconnect();
     document.removeEventListener('visibilitychange',refresh);motion.removeEventListener('change',refresh);
+    actors.dispose();
     const geometries=new Set<T.BufferGeometry>();
     world.traverse(o=>{
       if(o instanceof T.InstancedMesh)o.dispose();

@@ -1,22 +1,39 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {Sun,Moon,Eye,RotateCcw,RotateCw,X} from 'lucide-react';
+import {Sun,Moon,Eye,RotateCcw,RotateCw,X,Sunrise,Sunset,Trees,Mountain,House,Map,Settings2} from 'lucide-react';
 import type {createValley,ValleyView} from './valley';
+import {daylight,localMinute,opening,shifts,timeLabel,type Strike} from './sceneState';
+import {current,jobs,tasks,status,type State,project} from './engine';
 
 const steps=['荒地','渡口','河谷桥','庄园','钟楼'];
-type Props={phase:number,progress:number,focus:number,jobs:number[],children:ReactNode};
-export function ValleyScene({phase,progress,focus,jobs,children}:Props){
+const sites=[Trees,Mountain,House];
+type Props={tour:number|null,show:(n:number|null)=>void,s:State,strike:Strike,site:number,select:(n:number)=>void,manage:(n:number)=>void,controls:ReactNode,notice:string};
+export function ValleyScene({tour,show,s,strike,site,select,manage,controls,notice}:Props){
   const canvas=useRef<HTMLCanvasElement>(null),renderer=useRef<ReturnType<typeof createValley>|null>(null);
-  const [tour,show]=useState<number|null>(null),[night,dim]=useState(false),[angle,turn]=useState(0);
-  const [active,setActive]=useState(false);
-  const stage=tour??Math.min(4,phase);
-  const view=useRef<ValleyView>({stage,progress,focus,night,yaw:0,jobs});
-  const build=tour===null?progress:-1;
-  const assignments=tour===null?jobs.join(','):'';
+  const [night,dim]=useState(false),[angle,turn]=useState(0);
+  const [active,setActive]=useState(false),[minute,setMinute]=useState(()=>localMinute(new Date()));
   useEffect(()=>{
-    const value={stage,progress:build,focus:tour===null?focus:-1,night,yaw:angle*.215,jobs:assignments?assignments.split(',').map(Number):[]};
+    let timer=0;
+    function sync(){
+      clearTimeout(timer);
+      const now=new Date();setMinute(localMinute(now));
+      timer=window.setTimeout(sync,60000-now.getSeconds()*1000-now.getMilliseconds());
+    }
+    sync();document.addEventListener('visibilitychange',sync);
+    return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',sync)};
+  },[]);
+  const preview=tour!==null;
+  const stage=tour??Math.min(4,s.phase),clock=preview?(night?1320:750):minute;
+  const {name,day,warmth}=daylight(clock);
+  const Clock=day<.08?Moon:warmth>.25?(clock<720?Sunrise:Sunset):Sun;
+  const build=preview||!s.build?-1:1-s.build/project(s.phase).time;
+  const view=useRef<ValleyView|null>(null);
+  const team=JSON.stringify(preview?[]:shifts(s));
+  useEffect(()=>{
+    const value:ValleyView={stage,progress:build,site:preview?-1:site,clock,yaw:angle*.215,
+      strike:preview?opening:strike,team:JSON.parse(team)};
     view.current=value;
     renderer.current?.set(value);
-  },[stage,build,focus,night,angle,tour,assignments]);
+  },[stage,build,site,clock,angle,preview,strike,team]);
   useEffect(()=>{
     const el=canvas.current!;
     let mounted=true;
@@ -29,28 +46,54 @@ export function ValleyScene({phase,progress,focus,jobs,children}:Props){
       import('./valley').then(({createValley})=>{
         if(!mounted)return;
         renderer.current=createValley(el);
-        renderer.current.set(view.current);
+        renderer.current.set(view.current!);
         setActive(true);
       }).catch(fallback);
     }
     return ()=>{mounted=false;el.removeEventListener('webglcontextlost',fallback);renderer.current?.dispose()};
   },[]);
-  const preview=tour!==null;
-  return <div className="scene">
-    <div className="panorama" style={active?undefined:{backgroundImage:'url(./art/estate-'+stage+'.webp)'}}>
-      <canvas ref={canvas} className={active?'valley':'valley pending'} role="img"
-        aria-label={(preview?'预览':'河谷实景')+' · '+steps[stage]+(build>=0?' · 施工中':'')}/>
+  const sky=preview?(night?'夜景预览':'日景预览'):name;
+  const focus=preview?-1:site;
+  const fallbackImage=focus<0?'estate-'+stage:'site-'+focus;
+  return <section className="valley-frame" aria-label="河谷场景">
+    <div className="scene-tools">
+      <div className="scene-clock" title={preview?'预览不改变游戏时间':'与设备本地时间同步'}>
+        <Clock/>{!preview&&<time dateTime={timeLabel(minute)}>{timeLabel(minute)}</time>}<span>{sky}</span>
+      </div>
+      <div className="view-buttons">
+        {active&&<>
+          <button aria-label="视角向左" disabled={angle===-2} onClick={()=>turn(angle-1)}><RotateCcw/></button>
+          <button aria-label="视角向右" disabled={angle===2} onClick={()=>turn(angle+1)}><RotateCw/></button>
+        </>}
+        {preview&&<button aria-label={night?'切到白天':'切到夜晚'} onClick={()=>dim(!night)}>{night?<Sun/>:<Moon/>}</button>}
+        <button aria-pressed={preview} onClick={()=>{show(preview?null:4);turn(0);dim(false)}}>{preview?<X/>:<Eye/>}{preview?'返回工地':'预览庄园'}</button>
+      </div>
     </div>
-    <div className="tour-tools">
-      <button aria-pressed={preview} onClick={()=>{show(preview?null:4);turn(0)}}>{preview?<X/>:<Eye/>}{preview?'返回工地':'预览庄园'}</button>
-      {active&&<div>
-        <button aria-label="视角向左" disabled={angle===-2} onClick={()=>turn(angle-1)}><RotateCcw/></button>
-        <button aria-label="视角向右" disabled={angle===2} onClick={()=>turn(angle+1)}><RotateCw/></button>
-        <button aria-label={night?'切到白天':'切到夜晚'} onClick={()=>dim(!night)}>{night?<Sun/>:<Moon/>}</button>
-      </div>}
+    <div className="scene">
+      <div className="panorama" style={active?undefined:{backgroundImage:'url(./art/'+fallbackImage+'.webp)',
+        filter:'brightness('+(day*.54+.46)+') sepia('+(warmth*.45)+')'}}>
+        <canvas ref={canvas} className={active?'valley':'valley pending'} role="img"
+          aria-label={(preview?'预览':focus<0?'河谷实景':jobs[focus])+' · '+steps[stage]+(build>=0?' · 施工中':'')}/>
+      </div>
     </div>
     {preview?<div className="tour-steps" aria-label="预览建造阶段">
-      {steps.map((name,i)=><button key={name} aria-pressed={stage===i} onClick={()=>show(i)}>{name}</button>)}
-    </div>:children}
-  </div>;
+      {steps.map((label,i)=><button key={label} aria-pressed={stage===i} onClick={()=>show(i)}>{label}</button>)}
+    </div>:<>
+      <nav className="site-tabs" aria-label="切换工区">
+        <button aria-label="庄园总览" aria-pressed={site===-1} onClick={()=>{select(-1);turn(0)}}><Map/>总览</button>
+        {[0,2,1].map(i=>{
+          const Icon=sites[i],task=current(s,i),busy=s.jobs.filter(j=>j===i).length;
+          return <button key={i} onClick={()=>{select(i);turn(0)}} aria-pressed={site===i} aria-label={'进入'+jobs[i]}>
+            <Icon/><span>{jobs[i]}{busy>0&&<small>{task?tasks[task.item]+' · '+Math.ceil(task.left/1000)+' 秒':status(s,i)}</small>}</span>
+          </button>;
+        })}
+      </nav>
+      <div className="site-controls">
+        {site<0?<span className="work-hint">选择工区查看近景，也可以直接在下方劳作。</span>:<>
+        <button className="square" aria-label={'设置'+jobs[site]} onClick={()=>manage(site)}><Settings2/></button>
+        {controls}</>}
+        <span className={'work-note'+(notice?' visible':'')} role="status" key={strike.seq}>{notice}</span>
+      </div>
+    </>}
+  </section>;
 }
