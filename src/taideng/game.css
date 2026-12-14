@@ -322,3 +322,71 @@ dialog header button {color:var(--sheet)!important; border:0!important}
   *,*::after,*::before {transition:none!important}
   button:enabled:active {transform:none}
 }
+
+/* The first ferry crossing opens the ledger and the hiring desk. */
+.trial,.shift-link,.hire-link,.balance,.balance span,.candidate,.times,.times span,.contract,.shift-link b,.ledger b {display:flex;align-items:center;gap:7px}
+.trial,.balance,.contract,.shift-link,.times {justify-content:space-between}
+.trial {font-size:13px;padding:10px 0 0;color:var(--green);font-weight:bold}
+.actions,.methods {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:9px}
+.build .actions button {padding:0 4px;font-size:14px;min-height:41px}
+.actions svg,.shift-link svg {width:15px}
+.shift-link,.hire-link {grid-column:1/-1;width:100%;color:var(--green);font-size:13px;min-height:38px}
+.shift-link {text-wrap:pretty;background:#f5efd9;padding:6px 10px;border-radius:5px;text-align:left}
+.shift-link b {flex:none}
+.hire-link {font-weight:bold;min-height:46px;border-block:1px dashed var(--line);font-size:14px}
+.production section+section {margin-top:6px}
+.production section>div:first-child {display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:13px}
+.balance {font-size:16px;color:var(--green);margin-bottom:8px}
+.applicant,.shift {padding:15px 0;border-top:1px solid var(--line)}
+.applicant:last-of-type {border-bottom:1px solid var(--line)}
+.candidate {gap:12px}
+.candidate p {font-size:13px;margin:4px 0;color:var(--secondary)}
+.candidate small {color:var(--green);font-size:13px}
+.candidate select {margin-left:auto;padding:0 7px}
+.traits {margin:10px 0;font-size:13px;line-height:1.8}
+.traits strong {color:var(--green);margin-right:5px}
+.traits .bad strong {color:var(--rust)}
+.traits b {color:inherit}
+.saving {font-size:14px;color:var(--green);padding:8px 10px;border-left:3px solid #759556;background:#edf1d9;margin:8px 0 12px}
+.contract .link {color:var(--secondary)}
+.contract .link:disabled {opacity:.64}
+.contract button {gap:4px}
+.staff-log {grid-column:2/-1}
+.staff-log .traits {margin:0}
+.staff-log>p,.times {font-size:12px;color:var(--secondary)}
+.times {flex-wrap:wrap}
+.times span {gap:3px}
+.methods {grid-template-columns:repeat(3,minmax(0,1fr))}
+.methods button {flex-direction:column;gap:3px;padding:8px 0}
+.methods span {font-weight:400;font-size:12px}
+.ledger {margin:16px 0}
+.ledger>div {display:grid;grid-template-columns:1.7fr repeat(4,1fr);font-size:14px;text-align:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.ledger>div:first-child {font-size:13px;background:#f5efd9;padding-left:6px;color:var(--secondary)}
+.ledger b:last-child {justify-content:center}
+.results button+button {margin-top:10px}
+@media(max-width:700px) {
+  .build .actions button {font-size:13px}
+  .candidate {gap:8px}
+  .candidate p,.traits {font-size:12px}
+  .staff-log {grid-column:1/-1}
+  .contract .primary {padding:0 8px}
+  .ledger>div,.ledger>div:first-child {font-size:12px}
+  .ledger b {gap:3px}
+  .shift-link {font-size:12px}
+  .production section>div:first-child {font-size:12px}
+  .times {gap:5px}
+}
+@media(max-width:370px) {
+  .contract .primary,.contract .link,.methods button {font-size:12px}
+  .candidate select {font-size:12px;padding:0 2px}
+  .shift .candidate .face {display:none}
+  .times .item {display:none}
+  .ledger>div {grid-template-columns:1.8fr repeat(4,1fr)}
+}
+.crossing>div {display:flex;gap:12px;align-items:center;border-block:1px dashed var(--line);padding:8px 0}
+.crossing p span {display:block;color:var(--green)}
+.methods small {color:inherit;font:inherit;font-size:12px;line-height:1.4}
+@media(max-width:390px) {
+  .methods small {font-size:11px}
+  .production section>div:first-child {gap:4px}
+}
