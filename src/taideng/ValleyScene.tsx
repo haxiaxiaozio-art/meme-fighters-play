@@ -89,7 +89,7 @@ export function ValleyScene({tour,show,s,strike,site,select,manage,controls,noti
           }
           const Icon=sites[i],task=i===3?null:current(s,i),busy=s.jobs.filter(j=>j===i).length;
           return <button key={i} onClick={()=>{select(i);turn(0)}} aria-pressed={site===i} aria-label={'进入'+jobs[i]}>
-            <Icon/><span>{i===3?'手作台':jobs[i]}{busy>0&&<small>{task?tasks[task.item]+' · '+Math.ceil(task.left/1000)+' 秒':status(s,i)}</small>}</span>
+            <Icon/><span>{i===3?'手作台':jobs[i]}{busy>0&&<small>{task?(task.item===4?'装配':tasks[task.item])+' · '+Math.ceil(task.left/1000)+' 秒':status(s,i)}</small>}</span>
           </button>;
         })}
       </nav>

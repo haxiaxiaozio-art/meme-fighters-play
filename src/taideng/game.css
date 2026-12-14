@@ -5,6 +5,25 @@
   font:15px/1.55 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
   font-variant-numeric:tabular-nums; color:var(--ink); background:var(--paper); -webkit-font-smoothing:antialiased;
 }
+/* The field note belongs to the construction ledger, outside the scene. */
+.next-step {
+  background:#f2efd8;border:1px solid #d8cd9f;border-radius:6px;
+  padding:5px 11px 10px;margin-bottom:12px;color:var(--green)
+}
+.next-step>div:first-child,.kit-parts,.kit-parts span {display:flex;align-items:center;gap:6px}
+.next-step>div:first-child {justify-content:space-between}
+.next-step strong {font:700 16px/1.45 var(--serif)}
+.build .next-step button {min-height:36px;font-size:13px;gap:3px;white-space:nowrap;font-weight:600}
+.next-step svg {width:15px}
+.build .next-step p {color:#4f5139;text-align:left;line-height:1.65;margin:3px 0 0}
+.kit-parts {flex-wrap:wrap;gap:4px 16px;margin:4px 0;color:var(--ink);font-size:13px}
+.next-step .bar {margin-top:8px}
+@media(max-width:700px){
+  .next-step {padding:2px 8px 7px;margin-bottom:8px}
+  .next-step strong {font-size:14px}
+  .next-step .kit-parts {font-size:12px}
+  .build .next-step button {min-height:34px;font-size:12px}
+}
 body,h1,h2,h3,p {margin:0}
 body {background:radial-gradient(#78623810 .8px,transparent .95px) 0 0/5px 5px; min-height:100vh}
 body:has(dialog[open]) {overflow:hidden}
@@ -46,7 +65,7 @@ main {padding-bottom:18px}
 .layout {display:grid; grid-template-columns:minmax(0,1fr) clamp(328px,28vw,368px); grid-template-rows:auto 1fr; gap:18px; align-items:start}
 .desk,.project {border:1px solid #a39270; border-radius:10px; overflow:hidden; box-shadow:0 3px 0 #8265352b; min-width:0}
 .bar {height:6px; border-radius:2px; overflow:hidden; background:#dfd8bf}
-.bar i,.build i {display:block; height:100%; background:var(--green); transform-origin:left; transition:transform .32s ease-out}
+.bar i,.build button>i {display:block; height:100%; background:var(--green); transform-origin:left; transition:transform .32s ease-out}
 .desk,.project,dialog {background:var(--sheet)}
 .desk {grid-column:1;scroll-margin-top:8px}
 .tabs,.chapter,.auto,.project-name,footer,.upgrade,dialog header {justify-content:space-between}
@@ -102,7 +121,7 @@ main {padding-bottom:18px}
 .build p {color:var(--secondary); font-size:13px; margin-bottom:10px; text-align:center}
 .build button {position:relative; overflow:hidden; font-size:16px; min-height:48px}
 .build button:disabled {background:#e9dfbf; border-color:#c7b489; color:#374634}
-.build i {position:absolute; inset:0; background:#c8d7b1}
+.build button>i {position:absolute; inset:0; background:#c8d7b1}
 .build button:enabled i {display:none}
 .build button span {position:relative; display:flex; align-items:center; gap:8px}
 footer {color:#736a54; font-size:12px; margin:19px 0 0}
@@ -479,6 +498,9 @@ dialog header button {color:var(--sheet)!important; border:0!important}
 }
 @media(max-width:365px){
   .site-tabs svg,.view-buttons button:last-child svg {display:none}
+  .site-tabs small {font-size:10px;letter-spacing:-.04em}
+  .site-head h3 {font-size:14px;gap:3px}
+  .site-head h3 small {font-size:10px}
   .site-controls .work-actions .handwork {padding:3px 1px;font-size:11px}
   .site-controls .work-actions {gap:2px}
 }

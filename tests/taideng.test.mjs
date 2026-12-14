@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 const source=await readFile(new URL('../src/taideng/engine.ts',import.meta.url),'utf8');
 const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
-const {importManual,millOpen,worksite,start,advance,act,load,canPay,project,canDeliver,capacity,purseTarget,remaining,plan,profile,preview,eta,importValley,incoming,manualReason,resting,importPrevious,applicants,filled,order,orderStatus}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+const {openingPlan,openingJob,shiftEstimate,importManual,millOpen,worksite,start,advance,act,load,canPay,project,canDeliver,capacity,purseTarget,remaining,plan,profile,preview,eta,importValley,incoming,manualReason,resting,importPrevious,applicants,filled,order,orderStatus}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
 
 const hand=(s,item,n=1)=>{
   for(let i=0;i<n;i++){
@@ -37,6 +37,90 @@ function workshop(){
   assert.deepEqual(s.stock,[0,0,0,0,0,20]);
   return s;
 }
+
+test('The opening guide splits the mill bill, leaves hiring optional, and counts the first kit toward the bridge',()=>{
+  const blank=start(0);
+  assert.deepEqual(openingPlan(blank).raw,[9,6]);
+  assert.equal(openingJob(blank,0),null);
+  const s=ferry(),before=structuredClone(s);
+  assert.deepEqual(openingJob(s,0),{item:0,count:3});
+  assert.deepEqual(openingJob(s,1),{item:1,count:3});
+  assert.deepEqual(shiftEstimate(s,0,0,3),{qty:12,seconds:18,first:preview(s,0,0)});
+  assert.deepEqual(s,before);
+  hire(s,0);assign(s,0,0,3);
+  assert.equal(openingPlan(s).step,1);
+  hand(s,1,3);hand(s,3,3);
+  advance(s,30000);
+  assert.equal(s.stock[0],12);assert.equal(openingPlan(s).step,2);
+  hand(s,2,4);
+  assert.equal(openingPlan(s),null);
+  act(s,{kind:'build'});assert.equal(openingPlan(s),null);
+  advance(s,48000);
+  assert.deepEqual(openingPlan(s).raw,[8,3]);
+  assert.deepEqual(openingJob(s,0),{item:0,count:2});
+  assign(s,0,0,2);hand(s,1);hand(s,3);
+  advance(s,60000);
+  assert.deepEqual(openingJob(s,0),{item:2,count:2});
+  assign(s,0,2,2);advance(s,84000);
+  assert.deepEqual(openingJob(s,0),{item:4,count:1});
+  assign(s,0,4,1);advance(s,85000);
+  const resumed=load(JSON.stringify(s),85000);
+  assert.ok(openingPlan(resumed).inAssembly);
+  assert.deepEqual(openingPlan(resumed).raw,[0,0]);
+  assert.equal(openingJob(resumed,0),null);
+  advance(resumed,600000);
+  assert.equal(openingPlan(resumed),null);
+  assert.equal(resumed.jobs[0],resting);
+  assert.deepEqual(resumed.stock,[0,0,0,0,1,6]);
+  assert.deepEqual(plan(resumed).left,[48,21,12,7,2,24]);
+});
+
+test('Three early orders fund a second hire and leave the bridge fee intact',()=>{
+  const s=workshop();
+  hire(s,0);
+  hand(s,0,3);hand(s,1);hand(s,2,2);hand(s,3);hand(s,4);
+  const deliver=index=>act(s,{kind:'deliver',index,serial:s.orders[index]});
+  hand(s,0,3);hand(s,1,3);deliver(0);deliver(1);
+  assert.equal(s.stock[5],25);
+  hire(s,2);
+  assert.equal(s.stock[5],7);
+  hand(s,0,7);hand(s,2,2);deliver(0);
+  assert.equal(filled(s),2);
+  assert.equal(s.stock[5],32);
+  assert.deepEqual(plan(s).left,[46,21,12,7,2,0]);
+});
+
+test('First kit uses the selected method for staff and a fixed saw cost for manual work',()=>{
+  const s=workshop();
+  hire(s,2);hand(s,0,2);hand(s,1);
+  act(s,{kind:'method',index:1});
+  assert.deepEqual(openingPlan(s).raw,[2,0]);
+  assert.deepEqual(openingJob(s,0),{item:0,count:1});
+  act(s,{kind:'method',index:2});
+  assert.deepEqual(openingPlan(s).raw,[2,0]);
+  assert.deepEqual(openingJob(s,2),{item:2,count:2});
+  assign(s,2,2,2);advance(s,43000);
+  assert.deepEqual(openingPlan(s).parts,[0,1]);
+  assert.equal(openingPlan(s).step,3);
+  hand(s,3);advance(s,54000);hand(s,4);
+  assert.equal(openingPlan(s),null);assert.equal(s.stock[4],1);
+});
+
+test('Shift estimates use real carry, specialty, every-fifth and speed changes without advancing a save',()=>{
+  for(const [k,item,roll] of [[0,0,0],[1,1,0],[3,2,2],[8,0,0],[4,1,0],[2,4,0]]){
+    const s=workshop();
+    s.phase=3;s.stock=[80,80,70,70,0,200];s.staff[k].roll=roll;
+    hire(s,k);
+    if(k===4)s.staff[k].last=0;
+    const before=structuredClone(s);
+    const {qty,seconds}=shiftEstimate(s,k,item,10);
+    assert.deepEqual(s,before);
+    assign(s,k,item,10);advance(s,s.at+(seconds-1)*1000);
+    assert.notEqual(s.jobs[k],resting);
+    advance(s,s.at+1000);
+    assert.equal(s.jobs[k],resting);assert.equal(s.stock[item]-before.stock[item],qty);
+  }
+});
 
 test('Ferry opens hiring, only the finished watermill opens employee processing and kits',()=>{
   assert.equal(worksite(start(0),2),3);

@@ -39,8 +39,8 @@ export const methods=[
 ];
 export const tasks=['伐木','采石','锯木板','烧红砖','装配修缮包'];
 export const projects = [
-  {name:'修复旧渡口', need:[0,0,3,2,0,0], time:12, unlock:'渡船靠岸，开放招聘，得 20 金币', story:'山洪冲垮了旧栈桥。砌稳砖、铺好板，过路船就能重新靠岸。', done:'渡口修得真结实，今早货船稳稳靠了岸。随信附上 20 金币工钱。船上来了几位帮手。岸边的水车还没转起来，先用露天手作台备好修工坊的板砖吧。'},
-  {name:'修复水车工坊', need:[0,0,4,3,0,0], time:18, unlock:'可派人加工、切换锯法、装配修缮包', story:'水车的轮叶被冲散了。用露天手作台备好木板和红砖，先砌稳轮座，再装回水轮。', done:'听，水车又转起来了！现在可以进工坊，试试不同的锯法，派人加工板砖，再把它们装成修桥的修缮包。'},
+  {name:'修复旧渡口', need:[0,0,3,2,0,0], time:12, unlock:'渡船靠岸，开放招聘，得 20 金币', story:'山洪冲垮了旧栈桥。砌稳砖、铺好板，过路船就能重新靠岸。', done:'渡口修得真结实，今早货船稳稳靠了岸。随信附上 20 金币工钱。船上来了几位帮手。岸边的水车还没转起来，不妨请人去林子里伐木，你去矿坡采石。'},
+  {name:'修复水车工坊', need:[0,0,4,3,0,0], time:18, unlock:'可派人加工、切换锯法、装配修缮包', story:'水车的轮叶被冲散了。用露天手作台备好木板和红砖，先砌稳轮座，再装回水轮。', done:'听，水车又转起来了！先做一份带去桥头的修缮包吧。备好两块木板和一块红砖，就能交给帮手装配了。'},
   {name:'架起河谷桥', need:[0,0,8,5,3,30], time:30, unlock:'仓容翻倍，逐风可加入工社', story:'两岸只剩断墩。把河谷桥架稳，才能过河去修山坡庄园。', done:'河谷桥通了！推着满车货物走了一趟，桥面稳当得很。往后过桥就能上坡，咱们把山坡庄园也建起来吧。'},
   {name:'重建山坡庄园', need:[0,0,22,15,8,110], time:75, unlock:'解锁商队交单，工位可升至 5 级', story:'修好荒废的庄园，让商队有地方落脚。', done:'庄园又有炊烟了。商队愿意常驻，可以委托他们交付余货。'},
   {name:'点亮河谷钟楼', need:[0,0,55,35,25,280], time:150, unlock:'开启长夜灯会，全员效率提升 20%', story:'把灯送上最高的钟楼，晚归的人就能看见家。', done:'钟声沿山谷传开，河对岸也亮起了灯。往后每一盏灯，都为新的旅人指路。'},
@@ -170,9 +170,8 @@ function openBatches(s:State){
     if(w.burst)w.burst--;
   }
 }
-function finish(s:State,k:number){
-  const w=s.staff[k],t=w.task!,id=t.item,key=recipeKey(id,t.method);
-  s.stock[id]+=t.qty;
+function recordWork(w:State['staff'][number],k:number,t:Batch){
+  const id=t.item,key=recipeKey(id,t.method);
   if(id<2){
     const extra=(k===id?20:0)+(t.active.includes('P02')||t.active.includes('P03')?15:0);
     w.carry=(w.carry+3*extra)%100;w.harvests++;
@@ -180,6 +179,12 @@ function finish(s:State,k:number){
   w.run=w.last===key?w.run+1:1;w.last=key;
   if(k===3&&t.talent)w.boosts++;
   if((t.active.includes('P06')&&t.qty>1)||(t.active.includes('P04')&&t.qty>3))w.bonus++;
+}
+
+function finish(s:State,k:number){
+  const w=s.staff[k],t=w.task!;
+  s.stock[t.item]+=t.qty;
+  recordWork(w,k,t);
   const r=t.refund;
   if(r>=0){
     w.credit[r]+=r===0?methods[t.method].wood:r===1?3:r===2?2:1;
@@ -254,6 +259,69 @@ export function eta(s:State,changes?:(copy:State)=>void){
   return null;
 }
 export const preferred=(s:State,k:number)=>k===3&&profile(s,k).includes('P26')?3:[0,1,2,2,0,3,4,2,0][k];
+function startShift(s:State,k:number,w:State['staff'][number],site:number){
+  if(k===4&&w.last>=0&&Math.min(w.last%5,2)!==site&&s.seconds>=w.until){
+    w.burst=3;w.until=s.seconds+120;
+  }
+}
+// Sum consecutive batches using the same fractional yield and trait counters as production.
+// Inputs, waiting for a station, and warehouse space are separate constraints.
+export function shiftEstimate(s:State,k:number,id:number,count:number){
+  const trial={...s,staff:s.staff.slice()};
+  const w={...s.staff[k]};
+  trial.staff[k]=w;
+  startShift(s,k,w,Math.min(id,2));
+  let qty=0,ms=0;
+  const first=preview(trial,k,id);
+  for(let i=0;i<count;i++){
+    const t=i===0?first:preview(trial,k,id);
+    qty+=t.qty;ms+=t.total;
+    if(w.burst)w.burst--;
+    recordWork(w,k,t);
+  }
+  return {qty,seconds:Math.ceil(ms/1000),first};
+}
+
+// A small, optional target inside the real construction bill. Only paid batches
+// count toward materials. Unpaid orders can wait without hiding a shortage.
+export function openingPlan(s:State){
+  if(s.phase>2||s.build||canPay(s,project(s.phase).need))return null;
+  const kit=s.phase===2;
+  if(kit&&s.stock[4])return null;
+  const pending=incoming(s);
+  const inAssembly=kit&&pending[4]>0;
+  const bill=kit?cost(s,4):project(s.phase).need;
+  const missing=(id:number)=>inAssembly?0:Math.max(0,bill[id]-s.stock[id]-pending[id]);
+  const parts=[missing(2),missing(3)];
+  const raw=parts.map((n,i)=>Math.max(0,n*handCost(s,i+2)[i]-s.stock[i]-pending[i]));
+  const ordered=(id:number)=>s.staff.some(w=>w.recipe===id&&(w.task||w.remaining));
+  const canAssemble=kit&&!inAssembly&&canPay(s,bill);
+  const step=inAssembly?-1:canAssemble?4:[0,1].find(i=>raw[i]>0&&!ordered(i))??
+    [2,3].find(i=>parts[i-2]>0&&canPay(s,handCost(s,i))&&!ordered(i))??
+    raw.findIndex(n=>n>0);
+  return {kit,inAssembly,bill,parts,raw,step,ordered,pending};
+}
+export function openingJob(s:State,k:number){
+  const goal=openingPlan(s);
+  if(!goal||!s.phase||goal.inAssembly)return null;
+  const {kit,parts,step,ordered,pending}=goal;
+  if(step===4&&!ordered(4))return {item:4,count:1};
+  // Give craftspeople the chance to work as soon as their first input arrives.
+  const specialty=preferred(s,k);
+  const need=parts.map((n,i)=>Math.max(0,n*cost(s,i+2)[i]-s.stock[i]-pending[i]));
+  const inputs=[0,1].filter(i=>need[i]&&!ordered(i));
+  const crafts=[2,3].filter(i=>kit&&parts[i-2]&&!ordered(i)&&canPay(s,cost(s,i)));
+  if(crafts.includes(specialty))return {item:specialty,count:parts[specialty-2]};
+  if(inputs.length){
+    const item=inputs.includes(specialty)?specialty:inputs[0];
+    let count=1;
+    while(count<20&&shiftEstimate(s,k,item,count).qty<need[item])count++;
+    return {item,count};
+  }
+  const item=crafts[0];
+  return item===undefined?null:{item,count:parts[item-2]};
+}
+
 export type Action =
   | {kind:'hire'|'stop',worker:number}
   | {kind:'manual',item:number}
@@ -288,7 +356,7 @@ export function act(s:State,a:Action,random=Math.random):string {
          !Number.isInteger(a.count)||a.count<1||a.count>99)return '请选择工种和批数';
       if(w.task||w.remaining)return '请先收工';
       const site=Math.min(a.item,2);
-      if(k===4&&w.last>=0&&Math.min(w.last%5,2)!==site&&s.seconds>=w.until){w.burst=3;w.until=s.seconds+120;}
+      startShift(s,k,w,site);
       w.recipe=a.item;w.remaining=a.count;s.jobs[k]=site;
       return c.name+' · '+tasks[a.item]+' '+a.count+' 批';
     }
