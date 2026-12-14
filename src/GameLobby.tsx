@@ -79,19 +79,19 @@ export default function GameLobby(){
    </a>
    <a className="lobby-game lobby-undertaker lobby-taideng" href="./demos/taideng/">
     <div className="lobby-art">
-     <img className="lobby-cover" src="./demos/taideng/art/valley.webp" alt="" loading="lazy" />
+     <img className="lobby-cover" src="./demos/taideng/art/estate-4.webp" alt="" loading="lazy" />
      <span className="lobby-number" aria-hidden="true">05</span>
     </div>
     <div className="lobby-card">
      <div>
       <div className="lobby-card-heading"><p className="lobby-tag">放置经营 · 河谷重建</p><span className="lobby-version">NEW</span></div>
       <h2>苔灯工社</h2>
-      <p className="lobby-description">山洪冲走了渡桥。和伙伴们一起伐木、烧砖、接委托，让山谷里的灯一盏盏亮起来。</p>
-      <ul className="lobby-features" aria-label="游戏特色"><li>自由调岗</li><li>自动备料</li><li>离线生产</li></ul>
+      <p className="lobby-description">山洪过后，从零拾掇河谷。伐木采石、修渡搭桥，雇帮手把山坡庄园建起来。</p>
+      <ul className="lobby-features" aria-label="游戏特色"><li>白手起家</li><li>亲手加工</li><li>招工排班</li></ul>
      </div>
      <div className="lobby-card-bottom">
       <p className="lobby-meta"><span>鼠标 / 触屏 · 随时续玩</span><span>进度保存在当前浏览器</span></p>
-      <span className="lobby-action">接管工社 <ArrowUpRight aria-hidden="true" size={18}/></span>
+      <span className="lobby-action">重建工社 <ArrowUpRight aria-hidden="true" size={18}/></span>
      </div>
     </div>
    </a>

@@ -38,7 +38,7 @@ main {padding-bottom:18px}
 .resource {display:flex; align-items:center; justify-content:center; gap:10px; border-left:1px solid #cfc2a2; font-size:14px}
 .resource:first-child {border-left:none}
 .resource b {font:700 23px/1.1 Georgia,serif}
-.item {display:inline-block; width:1.55em; height:1.55em; background:url('/demos/taideng/art/inventory.webp') no-repeat; background-size:300% 200%; flex:none; vertical-align:middle}
+.item {display:inline-block; width:1.55em; height:1.55em; filter:drop-shadow(0 1px #613b251f); flex:none; vertical-align:middle}
 .resource .item {width:37px; height:37px}
 .coin b {color:#924719}
 .warehouse {display:flex; align-items:center; gap:3px; color:var(--green)}
@@ -46,11 +46,22 @@ main {padding-bottom:18px}
 .layout {display:grid; grid-template-columns:minmax(0,1fr) clamp(328px,28vw,368px); grid-template-rows:auto 1fr; gap:18px; align-items:start}
 .scene,.desk,.project {border:1px solid #a39270; border-radius:10px; overflow:hidden; box-shadow:0 3px 0 #8265352b; min-width:0}
 .scene {position:relative; background:#446345; border-color:#554e30; isolation:isolate}
-.valley {display:block; width:100%; height:auto}
-.pin {position:absolute; top:67%; display:block; color:#fff7db; background:#173d32f5; border:1px solid #efd58c; border-radius:6px; box-shadow:0 2px 0 #372515c9,0 3px 10px #2d251688; min-width:116px; padding:9px 10px 7px; translate:-50% 0}
+.panorama {aspect-ratio:1.78; background:center/cover}
+.valley {display:block; width:100%; height:100%}
+.valley.pending {opacity:0}
+.tour-tools {position:absolute; inset:12px 12px auto; display:flex; justify-content:space-between; pointer-events:none}
+.tour-tools>*,.tour-steps {pointer-events:auto; background:#132f2add; color:#fff5d3; border-radius:7px; border:1px solid #ffe5a68c; display:flex; align-items:center; overflow:hidden}
+.tour-tools button,.tour-steps button {min-width:38px; min-height:36px; font-size:13px; padding:0 10px}
+.tour-tools button:disabled {opacity:.4}
+.tour-tools svg {width:16px; color:#feda89}
+.tour-steps {position:absolute; bottom:12px; left:50%; translate:-50% 0; width:min(92%,400px); padding:3px}
+.tour-steps button {flex:1; white-space:nowrap; border-radius:4px}
+.tour-steps button[aria-pressed=true] {background:#f7d583; color:var(--deep); font-weight:bold}
+.tour-tools button:enabled:hover,.tour-steps button[aria-pressed=false]:hover {background-color:#2c634d}
+.pin {position:absolute; bottom:3%; display:block; color:#fff7db; background:#173d32f5; border:1px solid #efd58c; border-radius:6px; box-shadow:0 2px 0 #372515c9,0 3px 10px #2d251688; min-width:116px; padding:9px 10px 7px; translate:-50% 0}
 .pin0 {left:16%}
 .pin1 {left:84%}
-.pin2 {left:49%; top:58%}
+.pin2 {left:50%}
 .pin>span {display:flex; gap:6px; align-items:center; justify-content:center; font-size:14px; font-weight:700; white-space:nowrap}
 .pin {width:max-content}
 .pin svg:first-child {color:#faD588}
@@ -77,7 +88,7 @@ main {padding-bottom:18px}
 .station:last-child,.roster article:last-child,.stored:last-of-type {border-bottom:0}
 .face,.station-person {display:grid; place-items:center; width:54px; height:54px; border-radius:50%; background:#ebdcb7; overflow:hidden; flex:none}
 .face {border:1px solid #a88a54}
-.face img {width:235%; height:auto; max-width:none; mix-blend-mode:multiply; transform:translate(-1%,-1%); justify-self:center}
+.face svg {width:100%; height:100%}
 .station-name p,.bio p,.upgrade p,.orders p,.log p {font-size:13px; color:var(--secondary); margin-top:3px}
 .station-name small {color:#866333}
 .production {margin:0 10% 0 0}
@@ -96,7 +107,7 @@ main {padding-bottom:18px}
 .chapter span {display:flex; gap:8px; align-items:center; font-weight:700; letter-spacing:.07em}
 .chapter svg {color:#efd391}
 .chapter button {color:#f6dfa7; font:700 14px/1 Georgia,serif; min-height:44px; letter-spacing:.06em}
-.picture {aspect-ratio:2.2; background:url('/demos/taideng/art/projects.webp') no-repeat; background-size:201% 202%}
+.picture {aspect-ratio:2.2; background:center/cover no-repeat}
 .paper {padding:20px 22px 22px; display:flex; flex-direction:column; flex:1}
 .project-name {gap:6px}
 .project-name h2 {font-size:clamp(21px,1.8vw,26px)}
@@ -243,7 +254,9 @@ dialog header button {color:var(--sheet)!important; border:0!important}
   .pin svg:last-child {display:none}
   .pin svg:first-child {width:14px; height:14px}
   .pin small {font-size:10px}
-  .pin2 {bottom:13%}
+  .panorama {aspect-ratio:1.39; border-radius:7px}
+  .tour-tools {inset:7px 7px auto}
+  .tour-tools button,.tour-steps button {font-size:12px; padding:0 7px; min-height:31px; min-width:32px}
   .pin0 {left:17%}
   .pin1 {left:83%}
   .project {grid-template-columns:35% 65%; position:relative}
@@ -251,7 +264,7 @@ dialog header button {color:var(--sheet)!important; border:0!important}
   .chapter span {font-size:12px; gap:4px; letter-spacing:0}
   .chapter span svg {width:15px}
   .chapter button {font-size:0; min-height:36px; gap:0}
-  .project .picture {margin:0 0 0 12px; align-self:center; aspect-ratio:2/1; background-size:201% 201%}
+  .project .picture {margin:0 0 0 12px; align-self:center; aspect-ratio:2/1; background-size:cover}
   .paper {display:contents}
   .project-name {grid-area:1/2; align-self:center; padding:4px 12px 0}
   .project-name h2 {font-size:18px; overflow-wrap:anywhere}
@@ -389,4 +402,46 @@ dialog header button {color:var(--sheet)!important; border:0!important}
 @media(max-width:390px) {
   .methods small {font-size:11px}
   .production section>div:first-child {gap:4px}
+}
+.worksite {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:0 22px;padding:14px 0;border-bottom:1px solid var(--line)}
+.site-head,.work-actions,.site-stamp {display:flex;align-items:center;gap:10px}
+.site-head {flex:1;min-width:215px}
+.site-head .square {margin-left:auto;border:0}
+.site-stamp {justify-content:center;width:46px;height:46px;color:var(--green);border:1px solid #c3ae7e;border-radius:50%;background:#f3e7c6}
+.site-stamp svg {width:24px;height:24px}
+.site-head p {font-size:13px;color:var(--secondary);margin-top:3px}
+.handwork {min-width:114px;min-height:55px;text-align:left;justify-content:flex-start}
+.handwork:enabled {background:var(--green);color:var(--sheet);border-color:var(--deep)}
+.handwork:enabled:hover {background:#307158}
+.handwork small {display:block;font:400 12px/1.6 "Microsoft YaHei",sans-serif;color:inherit}
+.handwork .item {width:27px;height:27px}
+.running {width:100%;display:grid;gap:8px}
+.running>div {display:grid;grid-template-columns:1fr auto;gap:5px;font-size:13px}
+.running .bar {grid-column:1/-1}
+.running b,.staff-log>b {color:var(--green)}
+.worksite.detail {margin:0}
+.detail .work-actions {flex-wrap:wrap}
+.detail .handwork {flex:1}
+.energy {min-height:42px}
+@media(max-width:1150px){
+  .worksite {margin:0 13px}
+  .work-actions {gap:6px}
+  .handwork {min-width:98px;padding:5px 8px}
+  .site-head {min-width:190px}
+}
+@media(max-width:700px){
+  .worksite {margin:0 12px;gap:8px;padding:11px 0}
+  .site-head {min-width:142px;gap:6px}
+  .site-head h3 {font-size:16px}
+  .site-head p {font-size:12px}
+  .site-stamp {width:36px;height:36px}
+  .site-stamp svg {width:20px;height:20px}
+  .work-actions:has(button+button) {width:100%;align-items:stretch}
+  .work-actions:has(button+button) button {flex:1;min-width:0;justify-content:center;padding:6px 3px}
+  .work-actions:has(button:nth-child(3)) button {text-align:center;flex-direction:column;gap:3px}
+  .handwork {min-height:46px}
+  .handwork .item {width:21px;height:21px}
+  .energy {font-size:12px}
+  .energy svg {display:none}
+  .handwork small {font-size:11px}
 }

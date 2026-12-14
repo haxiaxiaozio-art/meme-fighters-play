@@ -1,11 +1,13 @@
 import {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, ClipboardList, Clock3, Hammer,
-  House, Leaf, Map, Mountain, Settings2, Sprout, Trees, Users, Volume2, VolumeX, X, Zap, LockKeyhole, ArrowUp, Landmark, Hand, Warehouse} from 'lucide-react';
-import {act,advance,canDeliver,canPay,capacity,crafts,crew,items,jobs,load,maxLevel,order,price,product,project,
-  saveKey,oldKey,start,status,visitInterval,purseTarget,remaining,type Action,type State,profile,traits,preferred,
-  applicants,filled,seats,methods,benches,plan,eta,canHelp,cost,current,preview,importValley} from './engine';
+  House, Leaf, Map, Mountain, Settings2, Sprout, Trees, Users, Volume2, VolumeX, X, ArrowUp, Landmark, Hand, Warehouse} from 'lucide-react';
+import {act,advance,canDeliver,canPay,capacity,tasks,crew,items,jobs,load,maxLevel,order,price,project,
+  saveKey,oldKey,start,status,visitInterval,purseTarget,orderStatus,type Action,type State,profile,traits,preferred,
+  applicants,filled,seats,methods,plan,eta,manualReason,handCost,cost,current,preview,importValley,importPrevious,previousKey,resting,signed} from './engine';
 import * as legacy from './legacy';
+import {ValleyScene} from './ValleyScene';
+import {Item,Face} from './PixelArt';
 import './game.css';
 
 const trial=new URLSearchParams(location.search).get('trial')==='1';
@@ -16,20 +18,14 @@ const stamp=(sec:number)=>sec>=3600?Math.floor(sec/3600)+' 时 '+Math.floor(sec/
 const positive=(n:number)=>n>0?'+'+n:n;
 const format=(n:number)=>n.toLocaleString('zh-CN');
 const compact=(n:number)=>n>=10000?(Math.floor(n/1000)/10)+'万':format(n);
-const costText=(s:State,id:number)=>cost(s,id).map((n,i)=>n?items[i]+' ×'+n:'').filter(Boolean).join('、');
-function Item({id}:{id:number}) {
-  return <i aria-hidden="true" className="item" style={{backgroundPosition:(id%3)*50+'% '+(id>=3?100:0)+'%'}}/>;
-}
-function Face({id}:{id:number}) {
-  return <span className="face"><img alt="" src={art+crew[id].art+'.webp'} width={340} height={510}/></span>;
-}
+const costText=(s:State,id:number)=>handCost(s,id).map((n,i)=>n?items[i]+' ×'+n:'').filter(Boolean).join('、');
 function Picture({phase}:{phase:number}) {
-  return <div className="picture" role="img" aria-label={project(phase).name} style={{backgroundPosition:(Math.min(phase,3)%2)*100+'% '+(phase>=2?100:0)+'%'}}/>;
+  return <div className="picture" role="img" aria-label={project(phase).name} style={{backgroundImage:'url('+art+'estate-'+Math.min(phase+1,4)+'.webp)'}}/>;
 }
 function Bar({value}:{value:number}) {
   return <div className="bar"><i style={{transform:'scaleX('+Math.min(1,value)+')'}}/></div>;
 }
-type Modal='guide'|'book'|'away'|'done'|'stock'|'reset'|'hire'|'plan'|number|null;
+type Modal='guide'|'book'|'away'|'done'|'stock'|'reset'|'hire'|'plan'|'dispatch'|number|null;
 type Report={time:number,delta:number[],orders:number,finished:boolean,notes:string[]};
 let sound:AudioContext|undefined;
 function ring(high=false) {
@@ -47,6 +43,8 @@ function ring(high=false) {
 
 function Game(){
   const game=useRef(start(0)), writable=useRef(false), canStore=useRef(false), audio=useRef(false);
+  const [worker,setWorker]=useState(0),[item,setItem]=useState(0),[batches,setBatches]=useState(5);
+  const [focus,setFocus]=useState(-1);
   const [loaded,setLoaded]=useState(false),[view,setView]=useState(game.current);
   const [notice,setNotice]=useState(''),[warning,setWarning]=useState(''),[modal,setModal]=useState<Modal>(null);
   const [tab,setTab]=useState(0),[report,setReport]=useState<Report|null>(null),[muted,setMuted]=useState(true);
@@ -74,7 +72,7 @@ function Game(){
     const snapshot=away>=30?structuredClone(s):null;
     if(!advance(s,now))return;
     const finished=phase<s.phase;
-    if(away>=30){
+    if(away>=30&&(finished||before.some((n,i)=>n!==s.stock[i])||snapshot!.staff.some(w=>w.task||w.remaining))){
       setReport({time:away,delta:s.stock.map((v,i)=>v-before[i]),orders:s.orders[0]+s.orders[1]-orders,finished,notes:reportChanges(snapshot!,s)});
       setModal('away');
     } else if(finished){
@@ -92,7 +90,9 @@ function Game(){
       try {
         const raw=temporary?null:localStorage.getItem(key);
         try {
-          const v1=raw===null&&!temporary&&!trial?localStorage.getItem(oldKey):null;
+          const migrate=raw===null&&!temporary&&!trial;
+          const v2=migrate?localStorage.getItem(previousKey):null;
+          const v1=migrate&&v2===null?localStorage.getItem(oldKey):null;
           if(v1!==null){
             const old=legacy.load(v1,Date.now()),before=old.stock.slice(),phase=old.phase,orders=old.orders[0]+old.orders[1];
             const time=legacy.advance(old,Date.now());
@@ -102,7 +102,7 @@ function Game(){
                 finished:phase<old.phase,notes:['原河谷进度已沿用，旧存档仍保留。']});
               setModal('away');
             }
-          }else s=load(raw,Date.now());
+          }else s=v2!==null?importPrevious(v2,Date.now()):load(raw,Date.now());
         }
         catch {canStore.current=false;setWarning('本机存档无法读取，原档已保留。本次临时试玩不保存。');}
       } catch {canStore.current=false;setWarning('本机存储不可用，本次临时试玩不保存。');}
@@ -147,6 +147,7 @@ function Game(){
     if(!writable.current)return;
     const phase=game.current.phase;tick();
     if(game.current.phase!==phase)return;
+    if(a.kind==='manual'&&!manualReason(game.current,a.item))setFocus(a.item);
     const note=act(game.current,a);refresh();save();say(note);
     if(audio.current)ring(a.kind==='build'||a.kind==='deliver');
   }
@@ -157,54 +158,63 @@ function Game(){
   const s=view,p=project(s.phase),cap=capacity(s),ready=canPay(s,p.need),owner=writable.current;
   if(!loaded)return <main className="loading">正在翻开工社账本…</main>;
   const {pending,left,target}=plan(s);
-  const timeText=(n:number|null)=>n===null?'超过 15 分或停工':n===0?'已备齐':stamp(n);
-  const shortEta=(n:number|null)=>n===null?'待查':n===0?'已齐':Math.floor(n/60)+'分'+n%60+'秒';
+  const timeText=(n:number|null)=>n===null?'还需手作或派工':n===0?'已备齐':stamp(n);
   const estimate=(!s.build&&s.phase===1)?eta(s):null;
   const space=seats(s)-filled(s);
-  const hiring=s.phase>0&&!!applicants(s).length;
+  const hiring=!!applicants(s).length;
+  const idle=s.jobs.indexOf(resting);
   const workers=(i:number)=>crew.flatMap((_,k)=>s.jobs[k]===i?[k]:[]);
   const fill=s.stock.reduce((n,x,i)=>n+Math.min(x,p.need[i]),0)/p.need.reduce((n,x)=>n+x,0);
   const tip=()=>{
-    if(s.build)return '施工中，伙伴会继续备料。';
+    if(s.build){
+      const part=s.build>p.time*.7?0:s.build>p.time*.32?1:2;
+      return [
+        ['先把木桩钉进河床。','铺好栈板，船就能靠岸了。','挂上码头灯，等船进港。'],
+        ['架好两岸之间的桥梁。','一块块铺上桥板。','装好护栏，点亮桥头灯。'],
+        ['清理断墙，铺好石基。','竖起木柱，架好屋梁。','盖上屋瓦，生火暖屋。'],
+        ['砌好钟楼的底座。','把塔身一层层垒起来。','挂好铜钟，沿路点灯。'],
+      ][s.phase]?.[part]??'工匠们正沿着驿路挂灯。';
+    }
     if(ready)return '材料已经备齐，可以开工了。';
-    if(!s.jobs.includes(2)&&!canPay(s,p.need.slice(0,5)))return '给水车工坊安排一位伙伴。';
-    for(let i=0;i<2;i++)if(!s.jobs.includes(i)&&left[i]>0)return '给'+jobs[i]+'安排一位伙伴。';
-    if(s.phase===1&&filled(s)===3&&s.stock[5]>=32)return '渡船靠岸了，招一位匠人和木叶分工。';
-    if(p.need[5]>s.stock[5])return '工程款还差 '+left[5]+' 金币。'+(s.phase===1&&estimate?'桥料还需约 '+stamp(estimate)+'。':'去交委托赚金币。');
-    if(s.mode!==0)return '切回按需加工，自动补足工程缺口。';
-    if(s.phase===1)return estimate===null?'点击查看备料，检查缺料或停工的岗位。':'预计还需 '+timeText(estimate)+' 备齐桥料。';
-    return s.phase?'工坊正在按工程缺口备料。':'木叶自动做板和砖，点工坊帮工可加快。';
+    if(!s.phase){
+      if(left[2]&&s.stock[0]>=3)return '木材够了，在水车工坊锯一块木板。';
+      if(left[3]&&s.stock[1]>=3)return '石料够了，在水车工坊烧一块红砖。';
+      if(!s.stock[2]&&!s.stock[3])return '先去雾杉林伐木、矿坡采石，攒料修渡口。';
+      return left[2]?'还差 '+left[2]+' 块木板，去雾杉林伐木吧。':'还差 '+left[3]+' 块红砖，去灰脊矿坡采石吧。';
+    }
+    if(idle>=0)return crew[idle].name+'在等你派工。选好做什么、做几批，再开工。';
+    if(!filled(s)&&s.stock[5]>=14)return '货船捎来了帮手，也可以继续自己干。';
+    if(left[5])return '工程款还差 '+left[5]+' 金币，去交委托吧。';
+    if(estimate)return '按已派的活儿，还需约 '+stamp(estimate)+' 备齐桥料。';
+    return left[0]||left[1]?'还缺原料，可以亲手采集或安排帮手。':'去水车工坊加工，或给帮手派活。';
   };
   function goods(cost:readonly number[]){
     return cost.map((n,i)=>!n?null:<span className="good" key={i}><Item id={i}/>{items[i]} <b className={s.stock[i]>=n?'ok':''}>{n}</b></span>);
   }
   function toast(){return <div role="status" className={'toast'+(notice?' show':'')}>{notice}</div>;}
+  function workButton(id:number){
+    const why=manualReason(s,id);
+    return <button key={id} className="secondary handwork" disabled={!owner||!!why}
+      aria-label={tasks[id]} title={why||tasks[id]} onClick={()=>send({kind:'manual',item:id})}>
+      <Item id={id}/><span>{tasks[id]}<small>{id<2?why||items[id]+' +'+Math.min(3,cap-s.stock[id]-pending[id]):costText(s,id)}</small></span>
+    </button>;
+  }
   function station(i:number,detail=false){
-    const task=current(s,i),helpId=product(s,i),id=task?.item??helpId,why=status(s,i),team=workers(i),Icon=siteIcons[i],has=id>=0;
-    const left=remaining(s,i),canAssist=owner&&canHelp(s,i);
-    const running=s.staff.flatMap((w,k)=>w.task&&Math.min(w.task.item,2)===i?[k]:[]);
-    const multiple=i===2&&s.phase>0&&running.length>1;
-    return <article className={'station'+(detail?' detail':'')} key={i}>
-      <div className="station-person">{team.length?<Face id={team[0]}/>:<Users size={28}/>}</div>
-      <div className="station-name">
-        <h3>{jobs[i]} <small>Lv.{s.levels[i]}</small></h3>
-        <p>{team.map(k=>crew[k].name).join('、')||'待派工'}{!detail&&i===2&&team.length<3?' · '+crafts[s.mode]:''}</p>
-      </div>
-      <div className="production">
-        {multiple?running.map(k=>{
-          const t=s.staff[k].task!;
-          return <section key={k}><div><span><Item id={t.item}/>{crew[k].name} · {items[t.item]} ×{t.qty}</span><b>{Math.ceil(t.left/1000)} 秒</b></div>
-            <Bar value={1-t.left/t.total}/></section>;
-        }):<><div>{has?<span><Item id={id}/>{items[id]} ×{task?.qty??(id<2?3:1)}</span>:<span><Icon size={16}/>加工</span>}<b className={why?'waiting':''}>{why||(left?left+' 秒':'准备中')}</b></div>
-        <Bar value={task?1-task.left/task.total:0}/></>}
-      </div>
-      <div className="row-controls">
-        <button className="secondary" aria-label={jobs[i]+'帮工'} disabled={!canAssist} onClick={()=>send({kind:'assist',index:i})}><Hand/>帮工{i===2&&s.phase>0&&helpId>=0&&<Item id={helpId}/>}</button>
+    const team=workers(i),Icon=siteIcons[i];
+    return <article className={'worksite'+(detail?' detail':'')} key={i}>
+      <div className="site-head">
+        {team.length?<Face id={team[0]}/>:<span className="site-stamp"><Icon/></span>}
+        <div><h3>{jobs[i]}{s.phase>0&&<small>Lv.{s.levels[i]}</small>}</h3>
+          <p>{team.length?team.map(k=>crew[k].name).join('、'):i===2?'每次加工一份':'亲手采集'}</p></div>
         {!detail&&<button className="square" aria-label={'管理'+jobs[i]} onClick={()=>setModal(i)}><Settings2/></button>}
       </div>
-      {i===2&&s.phase>0&&!detail&&<button className="shift-link" onClick={()=>setModal(2)}>
-        <span>{methods[s.method].name} · {team.map(k=>crew[k].name+' '+benches[s.staff[k].bench]).join('，')||'待派工'}</span>
-        <b>排班<ChevronRight/></b></button>}
+      <div className="work-actions">{i<2?workButton(i):[2,3,...s.phase?[4]:[]].map(workButton)}</div>
+      {team.length>0&&<div className="running">{team.map(k=>{
+        const w=s.staff[k],b=w.task;
+        return <div key={k}><span>{crew[k].name} · {tasks[w.recipe]} · 余 {w.remaining+Number(!!b)} 批</span>
+          <b>{b?stamp(Math.ceil(b.left/1000)):orderStatus(s,k)}</b>
+          <Bar value={b?1-b.left/b.total:0}/></div>;
+      })}</div>}
     </article>;
   }
   function traitsList(k:number){
@@ -212,55 +222,82 @@ function Game(){
     return <div className="traits">{profile(s,k).map(a=><p key={a} className={a.startsWith('N')?'bad':''}>
       <strong>{traits[a][0]}</strong> {traits[a][1]}{w.task?.active.includes(a)&&<b> · 生效</b>}</p>)}</div>;
   }
-  function roster(site?:number){
+  function dispatchTo(k:number){
+    setWorker(k);setItem(s.staff[k].recipe);setBatches(5);setModal('dispatch');
+  }
+  function roster(){
     return <div className="roster">
-      {hiring&&site===undefined&&<button className="hire-link" onClick={()=>setModal('hire')}><Users/>渡口招聘 · {space?`还可招 ${space} 人`:"名额已满"}<ChevronRight/></button>}
+      {hiring&&<button className="hire-link" onClick={()=>setModal('hire')}><Users/>渡口招聘 · {space?`还可招 ${space} 人`:"名额已满"}<ChevronRight/></button>}
+      {!filled(s)&&<p className="explain">{s.phase?'在渡口签下帮手，派了活才开工。你也能照常一起干活。':'工社里只有你一个人。先修好渡口，让找活的帮手能坐船过来。'}</p>}
       {crew.map((c,k)=>{
-        const here=s.jobs[k],locked=c.unlock>s.phase,w=s.staff[k];
-        if(here<0&&k!==4&&!(k===3&&locked))return null;
+        if(!signed(s,k))return null;
+        const w=s.staff[k],free=s.jobs[k]===resting;
         return <article key={k}><Face id={k}/><div className="bio"><h3>{c.name} <small>{c.skill}</small></h3>
           <p>{c.talent}</p></div>
-          {locked?<span className="lock"><LockKeyhole/>{c.unlock===1?'修好渡口':'修好渡桥'}后加入</span>:
-            here<0?<button className="secondary" disabled={!owner||s.stock[5]<c.cost||!space} onClick={()=>send({kind:'assign',worker:k,index:site??c.job})}>招募 <Item id={5}/>{c.cost}</button>:
-            site===undefined?<select value={here} aria-label={c.name+'的岗位'} disabled={!owner} onChange={e=>send({kind:'assign',worker:k,index:Number(e.target.value)})}>
-              {jobs.map((name,i)=><option key={i} value={i}>{name}</option>)}</select>:
-            <button className="secondary" disabled={!owner||here===site} onClick={()=>send({kind:'assign',worker:k,index:site})}>{here===site?'在岗':jobs[here]+'调入'}</button>}
-          {here<0&&k===4&&!space&&<small>重建庄园后增加名额</small>}
-          {here>=0&&site===undefined&&<div className="staff-log">{traitsList(k)}
+          {free?<button className="primary" disabled={!owner} onClick={()=>dispatchTo(k)}>派工</button>:
+            <button className="secondary" disabled={!owner||!w.remaining} onClick={()=>send({kind:'stop',worker:k})}>{w.remaining?'收工':'收尾中'}</button>}
+          <div className="staff-log">
+            <b>{free?'待派工':tasks[w.recipe]+' · 还剩 '+(w.remaining+Number(!!w.task))+' 批'}</b>
+            {traitsList(k)}
             <p>累计完成 {w.harvests+w.processed} 批{w.boosts>0?' · 整批加速 '+w.boosts+' 批':''}
-              {w.bonus>0?' · 额外产出 '+w.bonus+' 份':''}{w.returned.map((n,i)=>n?' · 返还'+items[i]+' '+n:'')}
-              {w.task&&Math.min(w.task.item,2)!==here?' · 完成此批后调岗':''}</p>
-          </div>}
+              {w.bonus>0?' · 额外产出 '+w.bonus+' 份':''}{w.returned.map((n,i)=>n?' · 返还'+items[i]+' '+n:'')}</p>
+          </div>
         </article>;
-      })}</div>;
+      })}
+    </div>;
+  }
+  function dispatch(){
+    const c=crew[worker],batch=preview(s,worker,item),inputs=cost(s,item);
+    const shortage=inputs.some((n,i)=>n>s.stock[i]);
+    return <>
+      <div className="candidate"><Face id={worker}/><div><h3>{c.name} <small>{c.skill}</small></h3><p>{c.talent}</p></div></div>
+      {traitsList(worker)}
+      <h3 className="sub">做什么</h3>
+      <div className="modes">{tasks.map((name,i)=>(i!==4||s.phase>0)&&<button key={i} className="secondary"
+        aria-pressed={i===item} onClick={()=>setItem(i)}><Item id={i}/>{name}</button>)}</div>
+      <h3 className="sub">做几批</h3>
+      <div className="modes">{[1,3,5,10,20].map(n=><button key={n} className="secondary"
+        aria-pressed={batches===n} onClick={()=>setBatches(n)}>{n} 批</button>)}</div>
+      <p className="saving">首批约 {(batch.total/1000).toFixed(1)} 秒 · {items[item]} ×{batch.qty}
+        {inputs.length>0&&<><br/>共需 {inputs.map((n,i)=>n?items[i]+' ×'+(n*batches):'').filter(Boolean).join('、')}，按批扣料</>}
+        {batch.active.length>0&&<><br/>首批生效 · {batch.active.map(a=>traits[a][0]).join('、')}</>}
+      </p>
+      {shortage&&<p className="explain bad">这批原料还不够。派工后会等你补料。</p>}
+      <p className="explain">做完就收工。离开期间只继续你派的活，最长结算 24 小时。</p>
+      <button className="primary wide" disabled={!owner||s.jobs[worker]!==resting} onClick={()=>{
+        send({kind:'assign',worker,item,count:batches});selectTab(0);
+      }}>确认派工 · {tasks[item]} {batches} 批</button>
+    </>;
   }
   function hire(){
-    const bridge=!s.build&&s.phase===1;
+    const cheapest=Math.min(...applicants(s).map(k=>crew[k].cost));
     return <>
       <div className="balance"><b>工社 {filled(s)} / {seats(s)} 人</b><span><Item id={5}/>{s.stock[5]} 金币</span></div>
-      {bridge&&<p className="explain">当前备料 · {timeText(estimate)}。含采集，不计帮工、筹款和施工。</p>}
-      {!space?<p className="explain">{s.phase<2?'修好河谷桥后可再招人。':s.phase===2?'重建庄园后可再招人。':'工社名额已满。'}</p>:s.stock[5]<32&&
-        <button className="hire-link" onClick={()=>selectTab(1)}>签约还差 {32-s.stock[5]} 金币，去交委托<ArrowRight/></button>}
+      <p className="explain">在渡口签下帮手，派了活才开工。你也能照常一起干活。</p>
+      {!space?<p className="explain">工社名额已满。</p>:s.stock[5]<cheapest&&
+        <button className="hire-link" onClick={()=>selectTab(1)}>签约还差 {cheapest-s.stock[5]} 金币，去交委托<ArrowRight/></button>}
       {applicants(s).map(k=>{
-        const c=crew[k],w=s.staff[k];
-        const after=bridge&&estimate!==0&&space?eta(s,copy=>{
-          copy.jobs[k]=c.job;copy.staff[k].bench=preferred(s,k);
+        const c=crew[k],w=s.staff[k],trained=profile(s,k).length>1,job=preferred(s,k);
+        const after=s.phase===1&&!s.build&&estimate!==0&&space?eta(s,copy=>{
+          copy.jobs[k]=Math.min(job,2);copy.staff[k].recipe=job;copy.staff[k].remaining=10;
         }):null;
         return <section className="applicant" key={k}>
-          <div className="candidate"><Face id={k}/><div><h3>{c.name} <small>熟练</small></h3>
+          <div className="candidate"><Face id={k}/><div><h3>{c.name} <small>{trained?'熟练':'普通'}</small></h3>
             <p>{c.skill} · {c.talent}</p></div></div>
           {traitsList(k)}
-          {after!==null&&<div className="saving">桥料预计 {timeText(after)}{estimate!==null&&after!==estimate&&<strong> · {after<estimate?'快':'慢'} {stamp(Math.abs(estimate-after))}</strong>}</div>}
+          <div className="saving">推荐{tasks[job]} · 首批约 {(preview(s,k,job).total/1000).toFixed(1)} 秒
+            {after!==null&&<p>若派 10 批，桥料约 {timeText(after)} 备齐</p>}</div>
           <div className="contract">
-            <button className="link" disabled={!owner||!space||s.stock[5]<5} onClick={()=>send({kind:'refresh',worker:k,roll:w.roll})}>换词条 <Item id={5}/>5</button>
-            <button className="primary" disabled={!owner||!space||s.stock[5]<c.cost} onClick={()=>{
-              send({kind:'assign',worker:k,index:c.job});
-              if(game.current.jobs[k]>=0)setModal(c.job);
-            }}>招募 · {c.job===2?benches[preferred(s,k)]:jobs[c.job]} <Item id={5}/>{c.cost}</button>
+            {trained?<button className="link" disabled={!owner||!space||s.stock[5]<5} onClick={()=>send({kind:'refresh',worker:k,roll:w.roll})}>换词条 <Item id={5}/>5</button>:
+              <small>固定词条</small>}
+            <button className="primary" aria-label={'签约'+c.name} disabled={!owner||!space||s.stock[5]<c.cost} onClick={()=>{
+              send({kind:'hire',worker:k});
+              if(game.current.jobs[k]===resting){setWorker(k);setItem(job);setBatches(5);setModal('dispatch');}
+            }}>签约 <Item id={5}/>{c.cost}</button>
           </div>
         </section>;
       })}
-      <p className="explain">签约后词条固定。每次刷新只更换这一人的候选词条。返料在完工后累计，满一份入库。</p>
+      <p className="explain">签约后词条固定。返料在完工后累计，满一份入库。</p>
     </>;
   }
   function materials(){
@@ -274,52 +311,33 @@ function Game(){
       </div>
       <p className="explain">{left[0]||left[1]?'按当前锯法，还需采集 '+[0,1].filter(i=>left[i]).map(i=>items[i]+' ×'+left[i]).join('、')+'。':'原料已足够或正在采集。'}
         {left[5]?'工程款还差 '+left[5]+' 金币。':'工程款已备齐。'}</p>
-      {s.phase===1&&<p className="saving">只算采集与加工 · {timeText(estimate)}</p>}
+      {s.phase===1&&<p className="saving">按已派批次 · {timeText(estimate)}</p>}
       <div className="auto">
         {left[5]>0&&<button className="secondary" onClick={()=>selectTab(1)}>去交委托</button>}
-        <button className="primary" onClick={()=>setModal(2)}>安排生产 <ArrowRight/></button>
+        <button className="primary" onClick={()=>setModal(2)}>去水车工坊 <ArrowRight/></button>
       </div>
       {hiring&&space>0&&<button className="hire-link" onClick={()=>setModal('hire')}>渡口招聘 <ChevronRight/></button>}
-    </>;
-  }
-  function shifts(){
-    return <>
-      {s.phase===1&&!s.build&&<p className="saving">桥料预计 · {timeText(estimate)} <small>仅计采集和加工</small></p>}
-      {workers(2).map(k=>{
-        const w=s.staff[k],t=w.task;
-        return <section className="shift" key={k}>
-          <div className="candidate"><Face id={k}/><div><h3>{crew[k].name} <small>{crew[k].skill}</small></h3>
-            <p>{t?items[t.item]+' ×'+t.qty+' · '+Math.ceil(t.left/1000)+' 秒'+(t.talent?' · 天赋生效':''):'等候开工'}
-              {k===3&&w.run>0?' · 连做 '+w.run+' 批':''}</p></div>
-            <select aria-label={crew[k].name+'的分工'} value={w.bench} disabled={!owner} onChange={e=>send({kind:'bench',worker:k,index:Number(e.target.value)})}>
-              {benches.map((name,i)=><option key={i} value={i}>{name}</option>)}</select></div>
-          {traitsList(k)}
-          <div className="times">{[2,3,4].map(i=><span key={i}><Item id={i}/>{items[i]} {(preview(s,k,i).total/1000).toFixed(1)}秒</span>)}</div>
-        </section>;
-      })}
-      {space>0&&hiring&&<button className="hire-link" onClick={()=>setModal('hire')}>渡口招聘 <ChevronRight/></button>}
-      <p className="explain">用时按下批估算。改分工会恢复按需加工，优先做指定材料，缺料或任务完成后支援其他工位。已开工的批次照常完成。</p>
-      <h3 className="sub">木板工法</h3>
-      {s.jobs[3]===2&&<p className="explain">顾仓连续做同一种木板，第 6 批起提速 15%。切换锯法后重新累计。</p>}
-      <div className="methods">{methods.map((m,i)=><button key={m.name} className="secondary" aria-pressed={s.method===i} disabled={!owner}
-        onClick={()=>send({kind:'method',index:i})}>{m.name}<span>{m.wood} 木 · {m.time} 秒</span>
-        {s.phase===1&&!s.build&&<small>桥料 {shortEta(eta(s,c=>{c.method=i;}))}</small>}</button>)}</div>
     </>;
   }
   function siteDetails(i:number){
     const isMax=s.levels[i]>=maxLevel(s);
     return <>
       {station(i,true)}
-      {i===2&&s.phase>0&&shifts()}
-      {i===2?<><h3 className="sub">加工安排</h3><div className="modes">{crafts.map((name,k)=>
-        <button className="secondary" aria-pressed={s.mode===k} key={k} disabled={!owner||(!s.phase&&k===3)} onClick={()=>send({kind:'mode',index:k})}>{!s.phase&&k===3&&<LockKeyhole/>}{name}</button>)}</div>
-        <p className="explain">{['按工程缺口分工，备齐后再为委托备货。','持续加工木板，直到仓满或切换安排。','持续烧制红砖，直到仓满或切换安排。','持续装配修缮包，会消耗工程需要的木板和红砖。','已暂停。选择任一生产方式即可继续。'][s.mode]}</p>
-        <div className="recipe">{[2,3,4].map(n=><p key={n}><Item id={n}/>{items[n]}<span>{costText(s,n)}</span>{n===4&&!s.phase&&<small>渡口后开放</small>}</p>)}</div></>:
-        <p className="explain">每轮基础采集 3 份{items[i]}，每种材料最多存放 {cap} 份。帮工一次立即收获一轮。</p>}
-      <div className="upgrade"><div><h3>升级设施</h3><p>{isMax?s.levels[i]===5?'已满级':s.phase?'重建庄园后可继续升级':'修好渡口后可继续升级':'每级增加 50% 基础效率'}</p></div>
-        {!isMax&&<button className="primary" disabled={!owner||s.stock[5]<price(s,i)} onClick={()=>send({kind:'level',index:i})}><ArrowUp/>升级 <Item id={5}/>{price(s,i)}</button>}
-      </div>
-      <h3 className="sub">安排伙伴</h3>{roster(i)}
+      {i===2&&s.phase>0&&<>
+        <h3 className="sub">员工锯法</h3>
+        <p className="explain">改工法从员工下一批起生效，亲手加工每块固定用 4 木材。顾仓连续做同一种木板，第 6 批起提速 15%。换锯法后重新累计。</p>
+        <div className="methods">{methods.map((m,j)=><button key={m.name} className="secondary" aria-pressed={s.method===j} disabled={!owner}
+          onClick={()=>send({kind:'method',index:j})}>{m.name}<span>{m.wood} 木 · {m.time} 秒</span></button>)}</div>
+      </>}
+      {i===2?<p className="explain">一次做一份，备好材料再动手。{!s.phase&&'修好渡口就能装配修缮包。'}</p>:
+        <p className="explain">亲手{tasks[i]}每次收获 3 份{items[i]}，最多存放 {cap} 份。</p>}
+      {s.phase>0&&<>
+        <div className="upgrade"><div><h3>升级设施</h3><p>{isMax?s.levels[i]===5?'已满级':'重建庄园后可继续升级':'每级增加 50% 员工基础效率'}</p></div>
+          {!isMax&&<button className="primary" disabled={!owner||s.stock[5]<price(s,i)} onClick={()=>send({kind:'level',index:i})}><ArrowUp/>升级 <Item id={5}/>{price(s,i)}</button>}
+        </div>
+        {filled(s)>0&&<button className="secondary wide" onClick={()=>selectTab(2)}>查看伙伴与派工 <Users/></button>}
+        {hiring&&space>0&&<button className="hire-link" onClick={()=>setModal('hire')}>渡口招聘 <ChevronRight/></button>}
+      </>}
     </>;
   }
   function orders(){
@@ -333,13 +351,13 @@ function Game(){
           {able&&!canDeliver(s,i,true)&&<small>这单会用掉工程备料，工坊需要补做。</small>}
         </article>;
       })}
-      <div className="auto"><p>{s.phase<3?'重建庄园后，商队会自动交付富余物资。':!s.auto?'商队已暂停。':s.stock[5]>=purseTarget(s)?'工程款和 500 金币备用金已备齐，商队暂歇。':
+      <div className="auto"><p>{s.phase<3?'重建庄园后，可请商队交付余货。':!s.auto?'商队已暂停。':s.stock[5]>=purseTarget(s)?'工程款和 500 金币备用金已备齐，商队暂歇。':
         '商队每 90 秒来一次，留足工程成品。下次到访还需 '+stamp(visitInterval-s.seconds%visitInterval)+'。'}已交付 {s.orders[0]+s.orders[1]} 单</p>
         {s.phase>=3&&<button className="secondary" aria-pressed={s.auto} disabled={!owner} onClick={()=>send({kind:'auto'})}>{s.auto?'自动交付中':'开启自动交付'}</button>}</div>
     </div>;
   }
   function bridgeResult(){
-    const hired=s.staff.flatMap((_,k)=>s.jobs[k]>=0&&crew[k].unlock===1?[k]:[]);
+    const hired=s.staff.flatMap((_,k)=>signed(s,k)&&crew[k].unlock===1?[k]:[]);
     return <div className="crossing">
       {hired.map(k=>{
         const w=s.staff[k];
@@ -352,6 +370,7 @@ function Game(){
     </div>;
   }
   function content(){
+    if(modal==='dispatch')return dispatch();
     if(modal==='hire')return hire();
     if(modal==='plan')return materials();
     if(typeof modal==='number')return siteDetails(modal);
@@ -364,11 +383,10 @@ function Game(){
         <p>{k<s.phase?project(k).done:project(k).unlock}</p></div></article>)}
       {s.phase>=4&&<p className="explain">长夜灯会已点亮 {s.phase-4} 盏驿灯。每盏灯让委托酬金增加 5%。</p>}</>;
     if(modal==='guide')return <div className="guide">
-      <h3>先让水车转起来</h3><p>三名伙伴已经开工。林里出木材，矿坡出石料，工坊会自动把它们做成工程所需的物资。点场景中的地名可以升级设施、调整分工。</p>
-      <h3>把水车工坊交给谁</h3><p>渡口竣工得 20 金币。渡口试做木板只需 3 木材，过桥用的标准板改用 4 木材。打开渡口招聘查看五位匠人的词条。点排班可选锯木、制砖或装配优先，三种工位能同时开工，每人每次只做一批。</p>
-      <h3>帮工还是等一等</h3><p>每次帮工消耗 1 点精力，立即完成一轮生产，加工也会照常扣料。精力每 4 秒恢复 1 点，最多 6 点。</p>
-      <h3>把货留给谁</h3><p>交委托能赚金币。手动交付会用掉库存里的工程物资，材料齐全后点击开工才会锁定消耗。修好渡口后，工坊可以用 2 木板和 1 红砖装配修缮包。</p>
-      <h3>离开工社</h3><p>进度保存在当前浏览器。离开后按原分工继续生产和施工，最多计算 24 小时。仓满、缺料或无人值守的岗位会停下。</p>
+      <h3>山洪过后</h3><p>一个人从头收拾河谷。伐木、采石每次得 3 份。水车工坊用 3 木材锯一块板、3 石料烧一块砖。先修渡口，再架河谷桥。</p>
+      <h3>头一笔工钱</h3><p>修好渡口得 20 金币。交委托也能挣钱，留意交出去的货是不是正在备的工程料。修桥用的木板更厚，手作每块要 4 木材。</p>
+      <h3>请个帮手</h3><p>在渡口签约，到「伙伴」派工。每次只做你指定的几批，缺料就等，做完就歇。点「收工」会做完手上这批，取消余下的活。</p>
+      <h3>离开工社</h3><p>没派工时，工社静悄悄的。已派的活和已开工的工程可继续，开启商队后还能交付余货，最多计算 24 小时。进度保存在当前浏览器。</p>
       {!trial&&<a className="secondary wide" href="?trial=1">试玩新开局 · 独立存档 <ArrowRight/></a>}
       <div className="auto"><p>累计经营 {stamp(s.seconds)}</p>{owner&&canStore.current&&<button className="link bad" onClick={()=>setModal('reset')}>重新开始</button>}</div>
     </div>;
@@ -378,7 +396,7 @@ function Game(){
         if(!owner||!canStore.current)return;
         try{localStorage.setItem(key,JSON.stringify(fresh));}
         catch{say('存储失败，进度未重置');return;}
-        game.current=fresh;refresh();setTab(0);setWarning('');setModal(null);
+        game.current=fresh;setFocus(-1);refresh();setTab(0);setWarning('');setModal(null);
       }}>确认清除并重开</button></div></>;
     if(modal==='done'||(modal==='away'&&report)){
       const away=modal==='away'?report:null,done=!away||away.finished;
@@ -386,15 +404,15 @@ function Game(){
         {done&&<><Picture phase={s.phase-1}/><h3>{project(s.phase-1).name} · 已完成</h3><p>{project(s.phase-1).done}</p></>}
         {done&&!away&&s.phase===2&&bridgeResult()}
         {away&&<><p>离开了 {stamp(away.time)}{away.time>86400?'，按 24 小时结算':''}。{away.orders>0?'商队交付了 '+away.orders+' 单。':''}</p>
-          <div className="deltas">{away.delta.some(Boolean)?away.delta.map((n,i)=>n!==0&&<span key={i}><Item id={i}/>{items[i]} {positive(n)}</span>):<p>库存没有变化。可以检查工位分配和仓库余量。</p>}</div></>}
+          <div className="deltas">{away.delta.some(Boolean)?away.delta.map((n,i)=>n!==0&&<span key={i}><Item id={i}/>{items[i]} {positive(n)}</span>):<p>库存没有变化。看看是否缺料或已满仓。</p>}</div></>}
         {away&&away.notes.map(note=><p className="saving" key={note}>{note}</p>)}
         {done&&s.phase===1&&hiring&&space>0&&<button className="primary wide" onClick={()=>setModal('hire')}>去渡口招聘 <Users/></button>}
         <button className={(done&&s.phase===1?'secondary':'primary')+' wide'} onClick={()=>setModal(null)}>回到工社 <ArrowRight/></button>
       </div>;
     }
   }
-  const title=typeof modal==='number'?jobs[modal]:modal?{plan:'工程备料',hire:'渡口招聘',book:'河谷图鉴',stock:'工社仓库',guide:'经营手册',reset:'重新开始？',away:'欢迎回来',done:'河谷来信'}[modal]:'';
-  const count=s.jobs.filter(j=>j>=0).length,orderCount=[0,1].filter(i=>canDeliver(s,i,false)).length;
+  const title=typeof modal==='number'?jobs[modal]:modal?{dispatch:'安排工位',plan:'工程备料',hire:'渡口招聘',book:'河谷图鉴',stock:'工社仓库',guide:'经营手册',reset:'重新开始？',away:'欢迎回来',done:'河谷来信'}[modal]:'';
+  const count=filled(s),orderCount=[0,1].filter(i=>canDeliver(s,i,false)).length;
   return <>
     <a className="skip" href="#desk">跳到工位</a>
     <header className="top"><div className="shell mast">
@@ -414,16 +432,15 @@ function Game(){
         <span className="warehouse"><Warehouse/><ChevronRight/></span>
       </button>
       <div className="layout">
-        <div className="scene">
-          <img className="valley" src={art+'valley.webp'} alt="左侧杉林与右侧矿坡之间，溪水推动着工坊的水车" width={1860} height={846}/>
+        <ValleyScene phase={s.phase} progress={s.build?1-s.build/p.time:-1} focus={focus} jobs={s.jobs}>
           {[0,2,1].map(i=>{
-            const id=product(s,i),why=status(s,i),Icon=siteIcons[i],t=current(s,i);
+            const why=status(s,i),Icon=siteIcons[i],t=current(s,i);
             return <button key={i} className={'pin pin'+i} onClick={()=>setModal(i)} aria-label={'进入'+jobs[i]}>
-              <span><Icon/>{jobs[i]}<ChevronRight/></span><Bar value={t&&!why?1-t.left/t.total:0}/>
-              {why&&<small>{why}</small>}
+              <span><Icon/>{jobs[i]}<ChevronRight/></span>{t&&!why&&<Bar value={1-t.left/t.total}/>}
+              <small>{why||(t&&tasks[t.item]+' · '+stamp(Math.ceil(t.left/1000)))}</small>
             </button>;
           })}
-        </div>
+        </ValleyScene>
         <aside className="project">
           <div className="chapter"><span><Landmark/>河谷重建</span><button aria-label="查看工程进度" onClick={()=>setModal('book')}>{s.phase<4?'0'+(s.phase+1)+' / 04':'长夜灯会'} <ChevronRight/></button></div>
           <Picture phase={s.phase}/>
@@ -439,14 +456,15 @@ function Game(){
               <p>{tip()}</p>
               {s.phase>0&&!s.build&&<div className="actions">
                 <button className="secondary" onClick={()=>setModal('plan')}>查看备料<ChevronRight/></button>
-                {s.phase===1&&space>0&&filled(s)===3&&s.stock[5]>=32?
+                {idle>=0?<button className="primary" onClick={()=>dispatchTo(idle)}>给{crew[idle].name}派工</button>:
+                  !filled(s)&&space>0&&s.stock[5]>=14?
                   <button className="primary" onClick={()=>setModal('hire')}>渡口招聘<Users/></button>:
                   left[5]>0?<button className="secondary" onClick={()=>selectTab(1)}>去交委托<ArrowRight/></button>:
-                  <button className="secondary" onClick={()=>setModal(2)}>安排生产<ArrowRight/></button>}
+                  <button className="secondary" onClick={()=>setModal(2)}>去工坊<ArrowRight/></button>}
               </div>}
               <button className="primary wide" disabled={!owner||!!s.build||!ready} onClick={()=>send({kind:'build'})}>
                 <i style={{transform:'scaleX('+(s.build?1-s.build/p.time:fill)+')'}}/>
-                <span><Hammer/>{s.build?'施工中 · '+stamp(s.build):ready?'开始施工':'备料中 · '+Math.floor(fill*100)+'%'}</span>
+                <span><Hammer/>{s.build?'施工中 · '+stamp(s.build):ready?'开始施工':'已备料 · '+Math.floor(fill*100)+'%'}</span>
               </button>
             </div>
           </div>
@@ -456,14 +474,13 @@ function Game(){
             {[House,ClipboardList,Users].map((Icon,i)=><button key={i} aria-pressed={tab===i} onClick={()=>setTab(i)}>
               <Icon/>{['工位','委托','伙伴'][i]}{i===1&&orderCount>0&&<i>{orderCount}</i>}{i===2&&<small>{count}</small>}
             </button>)}</div>
-            <button className="energy" title="帮工消耗 1 点精力，每 4 秒恢复 1 点" onClick={()=>setModal('guide')}>
-              <Zap/><span>精力</span> {s.charge} / 6
-            </button>
+            {s.phase>0&&hiring&&space>0?<button className="energy" onClick={()=>setModal('hire')}>渡口招聘<ChevronRight/></button>:
+              <button className="energy" onClick={()=>setModal('guide')}><Hand/>亲手劳作</button>}
           </div>
-          {tab===0?[0,2,1].map(i=>station(i)):tab===1?orders():roster()}
+          {tab===0?[0,1,2].map(i=>station(i)):tab===1?orders():roster()}
         </section>
       </div>
-      <footer><a href="../../"><ArrowLeft/>原型馆</a><span>{warning?'请查看存档提示':'本机自动保存 · 离线生产上限 24 小时'}</span></footer>
+      <footer><a href="../../"><ArrowLeft/>原型馆</a><span>{warning?'请查看存档提示':'本机保存 · 仅已派的活会继续'}</span></footer>
     </main>
     {modal===null&&toast()}
     <dialog aria-labelledby="dialog-title" ref={dialog} onCancel={()=>setModal(null)} onClick={e=>{

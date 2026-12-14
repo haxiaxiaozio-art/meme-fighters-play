@@ -1,18 +1,19 @@
 export const items = ['木材', '石料', '木板', '红砖', '修缮包', '金币'];
 export const jobs = ['雾杉林', '灰脊矿坡', '水车工坊'];
-export const crafts = ['按需加工', '木板', '红砖', '修缮包', '暂停加工'];
 export const crew = [
-  {name:'云木',art:'yunmu',job:0,cost:0,unlock:0,skill:'识木',talent:'伐木产量 +20%'},
-  {name:'石砚',art:'shiyan',job:1,cost:0,unlock:0,skill:'识矿',talent:'采石产量 +20%'},
-  {name:'木叶',art:'muye',job:2,cost:0,unlock:0,skill:'快手',talent:'加工速度 +25%'},
-  {name:'顾仓',art:'gucang',job:2,cost:32,unlock:1,skill:'整批',talent:'同配方连续完成 5 批后提速 15%'},
-  {name:'逐风',art:'zhufeng',job:0,cost:68,unlock:2,skill:'应急',talent:'调岗后前 3 批提速 25%，冷却 120 秒'},
-  {name:'砺火',art:'lihuo',job:2,cost:32,unlock:1,skill:'窑火',talent:'制砖速度 +25%'},
-  {name:'秋禾',art:'qiuhe',job:2,cost:32,unlock:1,skill:'巧装',talent:'装配速度 +25%'},
-  {name:'泊川',art:'bochuan',job:2,cost:32,unlock:1,skill:'选材',talent:'锯木速度 +20%'},
-  {name:'阿芜',art:'awu',job:0,cost:32,unlock:1,skill:'木纹眼',talent:'每批伐木多得 1 木材'},
+  {name:'云木',job:0,cost:14,unlock:1,skill:'识木',talent:'伐木产量 +20%'},
+  {name:'石砚',job:1,cost:14,unlock:1,skill:'识矿',talent:'采石产量 +20%'},
+  {name:'木叶',job:2,cost:18,unlock:1,skill:'快手',talent:'加工速度 +25%'},
+  {name:'顾仓',job:2,cost:32,unlock:1,skill:'整批',talent:'同配方连续完成 5 批后提速 15%'},
+  {name:'逐风',job:0,cost:68,unlock:2,skill:'应急',talent:'调岗后前 3 批提速 25%，冷却 120 秒'},
+  {name:'砺火',job:2,cost:32,unlock:1,skill:'窑火',talent:'制砖速度 +25%'},
+  {name:'秋禾',job:2,cost:32,unlock:1,skill:'巧装',talent:'装配速度 +25%'},
+  {name:'泊川',job:2,cost:32,unlock:1,skill:'选材',talent:'锯木速度 +20%'},
+  {name:'阿芜',job:0,cost:32,unlock:1,skill:'木纹眼',talent:'每批伐木多得 1 木材'},
 ];
-export const candidates=[3,5,6,7,8];
+export const candidates=[0,1,2,3,5,6,7,8,4];
+export const signed=(s:State,k:number)=>s.jobs[k]!==-1;
+export const resting=-2;
 export const traits={
   P01:['专注做工','速度 +10%'], P02:['林地熟路','伐木产量 +15%'], P03:['矿感敏锐','采石产量 +15%'],
   P04:['顺手收集','每 5 批采集多得 1 份'], P06:['熟能生巧','每 5 批加工多得 1 件'],
@@ -36,11 +37,11 @@ const pools:Trait[][][]=[
 export const methods=[
   {name:'标准锯法',wood:4,time:12}, {name:'快锯法',wood:5,time:10}, {name:'省料锯法',wood:3,time:15}
 ];
-export const benches=['灵活补缺','锯木优先','制砖优先','装配优先'];
+export const tasks=['伐木','采石','锯木板','烧红砖','装配修缮包'];
 export const projects = [
-  {name:'修复旧渡口', need:[0,0,3,2,0,0], time:12, unlock:'开放招聘和装配，得 20 金币', story:'先铺好码头，渡船才能把对岸的匠人接回来。', done:'顾仓带着修缮包图纸上岸了。五位匠人中，你想请谁来帮忙修桥？'},
-  {name:'架起河谷桥', need:[0,0,8,5,3,30], time:30, unlock:'仓容翻倍，逐风可加入工社', story:'把两岸的栈道连起来，商队就能推车过河。', done:'木轮碾过新桥，送来满车货物。仓库扩建了，逐风也来报到了。'},
-  {name:'重建山坡庄园', need:[0,0,22,15,8,110], time:75, unlock:'开启自动交单，工位可升至 5 级', story:'修好荒废的庄园，让商队有地方落脚。', done:'庄园又有炊烟了。商队愿意常驻，接管富余物资的交付。'},
+  {name:'修复旧渡口', need:[0,0,3,2,0,0], time:12, unlock:'开放招聘和装配，得 20 金币', story:'山洪冲垮了旧栈桥。砌稳砖、铺好板，过路船就能重新靠岸。', done:'渡口修得真结实，今早货船稳稳靠了岸。随信附上 20 金币工钱。船上还有几位找活的帮手，去渡口看看吧。'},
+  {name:'架起河谷桥', need:[0,0,8,5,3,30], time:30, unlock:'仓容翻倍，逐风可加入工社', story:'两岸只剩断墩。把河谷桥架稳，才能过河去修山坡庄园。', done:'河谷桥通了！推着满车货物走了一趟，桥面稳当得很。往后过桥就能上坡，咱们把山坡庄园也建起来吧。'},
+  {name:'重建山坡庄园', need:[0,0,22,15,8,110], time:75, unlock:'解锁商队交单，工位可升至 5 级', story:'修好荒废的庄园，让商队有地方落脚。', done:'庄园又有炊烟了。商队愿意常驻，可以委托他们交付余货。'},
   {name:'点亮河谷钟楼', need:[0,0,55,35,25,280], time:150, unlock:'开启长夜灯会，全员效率提升 20%', story:'把灯送上最高的钟楼，晚归的人就能看见家。', done:'钟声沿山谷传开，河对岸也亮起了灯。往后每一盏灯，都为新的旅人指路。'},
 ];
 export function project(phase:number) {
@@ -65,17 +66,18 @@ export function order(s:State,slot:number) {
 export const offlineLimit = 86400;
 export const visitInterval = 90;
 export const purseTarget = (s:State) => project(s.phase).need[5]+500;
-export const saveKey='fuuhaku.taideng.valley.v2';
+export const saveKey='fuuhaku.taideng.valley.v3';
+export const previousKey='fuuhaku.taideng.valley.v2';
 export const oldKey='fuuhaku.taideng.valley.v1';
 type Batch={item:number,method:number,left:number,total:number,qty:number,active:Trait[],refund:number,talent:boolean};
 function employee(roll:number){
-  return {roll,bench:0,task:null as Batch|null,last:-1,run:0,processed:0,harvests:0,carry:0,
+  return {roll,recipe:0,remaining:0,task:null as Batch|null,last:-1,run:0,processed:0,harvests:0,carry:0,
     credit:[0,0,0,0],returned:[0,0,0,0],bonus:0,boosts:0,burst:0,until:0};
 }
 export function start(now:number,random=Math.random) {
-  return {version:2,at:now,stock:[6,4,0,0,0,12],phase:0,build:0,levels:[1,1,1],
-    jobs:crew.map((_,i)=>i<3?i:-1),staff:pools.map(options=>employee(Math.floor(random()*options.length))),
-    mode:0,method:0,orders:[0,0],auto:false,charge:6,rest:0,seconds:0};
+  return {version:3,at:now,stock:[0,0,0,0,0,0],phase:0,build:0,levels:[1,1,1],
+    jobs:crew.map(()=>-1),staff:pools.map(options=>employee(Math.floor(random()*options.length))),
+    method:0,orders:[0,0],auto:false,seconds:0};
 }
 export type State=ReturnType<typeof start>;
 export const capacity=(s:State)=>s.phase>=3?320:s.phase>=2?160:80;
@@ -83,12 +85,13 @@ export const maxLevel=(s:State)=>s.phase>=3?5:s.phase>=1?3:2;
 export const price=(s:State,i:number)=>[0,16,42,90,160][s.levels[i]];
 export const canPay=(s:State,cost:readonly number[])=>cost.every((n,i)=>s.stock[i]>=n);
 const pay=(s:State,cost:readonly number[])=>cost.forEach((n,i)=>s.stock[i]-=n);
-export const applicants=(s:State)=>candidates.filter(k=>s.jobs[k]<0);
+export const applicants=(s:State)=>candidates.filter(k=>s.phase>=crew[k].unlock&&!signed(s,k));
 export const profile=(s:State,k:number)=>pools[k][s.staff[k].roll];
 export const seats=(s:State)=>s.phase<2?5:s.phase===2?7:9;
-export const filled=(s:State)=>s.jobs.filter(j=>j>=0).length;
+export const filled=(s:State)=>s.jobs.filter(j=>j!==-1).length;
 export const cost=(s:State,id:number)=>[[],[],[s.phase?methods[s.method].wood:3],[0,3],[0,0,2,1]][id];
 export const baseTime=(s:State,id:number)=>[6,7,s.phase?methods[s.method].time:5,s.phase?15:5,20][id];
+export const handCost=(s:State,id:number)=>id===2?[s.phase?4:3]:cost(s,id);
 const recipeKey=(item:number,method:number)=>item===2?item+method*5:item;
 export function incoming(s:State) {
   const counts=[0,0,0,0,0,0];
@@ -150,35 +153,16 @@ export function preview(s:State,k:number,id:number):Batch {
   const total=Math.ceil(time*1000/rate);
   return {item:id,method:s.method,left:total,total,qty,active,refund,talent:talentRate>1||gathers||bonus};
 }
-function choose(s:State,k:number,space:number[],left:number[]) {
-  const site=s.jobs[k];
-  if(site!==2)return site;
-  if(s.mode)return s.mode===4?-1:s.mode+1;
-  const pref=s.staff[k].bench+1;
-  const valid=(id:number)=>space[id]>0&&!s.staff.some(w=>w.task?.item===id)&&canPay(s,cost(s,id));
-  if(pref>=2&&left[pref]&&valid(pref))return pref;
-  for(const id of [4,2,3])if(left[id]&&valid(id))return id;
-  // Leave an idle artisan free for the next needed assembly.
-  if(left.slice(2,5).some(Boolean))return -1;
-  const need=demand(s,s.stock);
-  if(s.phase&&s.stock[2]>=need[2]+2&&s.stock[3]>=need[3]+1&&valid(4)
-     &&(s.stock[4]*2<=Math.min(s.stock[2],s.stock[3])||(!space[2]&&!space[3])))return 4;
-  if(pref>=2&&pref<4&&valid(pref)&&s.stock[pref]<s.stock[5-pref]+6)return pref;
-  const options=s.stock[2]<=s.stock[3]?[2,3]:[3,2];
-  return options.find(valid)??-1;
-}
+// Only a player's finite, explicit order may open a batch.
 function openBatches(s:State){
-  const {left,pending}=plan(s),cap=capacity(s),space=s.stock.map((v,i)=>cap-v-pending[i]);
-  const available=s.jobs.map((_,i)=>i).filter(k=>s.jobs[k]>=0&&!s.staff[k].task);
-  available.sort((a,b)=>Number(!!s.staff[b].bench)-Number(!!s.staff[a].bench));
-  for(const k of available){
-    const id=choose(s,k,space,left);
-    if(id<0||space[id]<=0||!canPay(s,cost(s,id)))continue;
-    if(id>=2&&s.staff.some(w=>w.task?.item===id))continue;
-    const w=s.staff[k],t=preview(s,k,id);
-    pay(s,cost(s,id));w.task=t;
-    t.qty=Math.min(space[id],t.qty);
-    space[id]-=t.qty;left[id]=Math.max(0,left[id]-t.qty);
+  const pending=incoming(s),cap=capacity(s);
+  for(const [k,w] of s.staff.entries()){
+    if(s.jobs[k]<0||w.task||!w.remaining)continue;
+    const id=w.recipe,space=cap-s.stock[id]-pending[id];
+    if(space<=0||!canPay(s,cost(s,id))||(id>=2&&pending[id]>0))continue;
+    const t=preview(s,k,id);
+    pay(s,cost(s,id));w.task=t;w.remaining--;
+    t.qty=Math.min(space,t.qty);pending[id]+=t.qty;
     if(w.burst)w.burst--;
   }
 }
@@ -199,24 +183,23 @@ function finish(s:State,k:number){
     w.returned[r]+=n;s.stock[r]+=n;w.credit[r]%=5;
   }
   w.task=null;
+  if(!w.remaining)s.jobs[k]=resting;
 }
 export function current(s:State,i:number){
   return s.staff.find(w=>w.task&&Math.min(w.task.item,2)===i)?.task??null;
 }
-export function product(s:State,i:number){
-  if(i<2)return i;
-  if(s.mode)return s.mode===4?-1:s.mode+1;
-  const {left,pending}=plan(s);
-  const valid=(id:number)=>s.stock[id]+pending[id]<capacity(s)&&canPay(s,cost(s,id));
-  return [4,2,3].find(id=>left[id]&&valid(id))??current(s,i)?.item??[2,3,4].find(id=>left[id])??2;
-}
-export function status(s:State,site:number,id=product(s,site)){
+export function status(s:State,site:number) {
   if(current(s,site))return '';
-  if(id<0)return '已暂停';
-  if(!s.jobs.includes(site))return '缺少人手';
-  if(s.stock[id]>=capacity(s))return '库存已满';
+  const k=s.jobs.indexOf(site);
+  if(k<0)return '亲手劳作';
+  return orderStatus(s,k);
+}
+export function orderStatus(s:State,k:number){
+  const id=s.staff[k].recipe;
+  if(s.stock[id]+incoming(s)[id]>=capacity(s))return '库存已满';
+  if(id>=2&&s.staff.some(w=>w.task?.item===id))return '等待工位';
   const miss=cost(s,id).findIndex((n,i)=>n>s.stock[i]);
-  return miss>=0?'等待'+items[miss]:'';
+  return miss>=0?'等待'+items[miss]:'准备中';
 }
 export function remaining(s:State,site:number){
   const t=current(s,site);
@@ -224,7 +207,6 @@ export function remaining(s:State,site:number){
 }
 function tick(s:State) {
   s.seconds++;
-  if(s.charge<6&&++s.rest===4){s.charge++;s.rest=0;}
   let time=1000;
   while(time>0){
     openBatches(s);
@@ -242,75 +224,90 @@ function tick(s:State) {
   if(s.build>0&&--s.build===0){
     s.phase++;
     if(s.phase===1)s.stock[5]+=20;
-    if(s.phase===3)s.auto=true;
   }
 }
 export function advance(s:State,now:number) {
   const elapsed=Math.floor((now-s.at)/1000);
   if(elapsed<1)return 0;
   const ticks=Math.min(offlineLimit,elapsed);s.at+=elapsed*1000;
-  for(let n=0;n<ticks;n++)tick(s);
+  if(!s.build&&!s.auto&&!s.jobs.some(j=>j>=0)&&!s.staff.some(w=>w.task))s.seconds+=ticks;
+  else for(let n=0;n<ticks;n++)tick(s);
   return ticks;
 }
 export function eta(s:State,changes?:(copy:State)=>void){
   const copy=structuredClone(s);
   changes?.(copy);
   const target=project(copy.phase).need.slice(0,5);
+  if(canPay(copy,target))return 0;
   for(let n=0;n<=900;n++){
     if(canPay(copy,target))return n;
+    if(!copy.staff.some(w=>w.task||w.remaining))break;
     tick(copy);
+    if(!copy.staff.some(w=>w.task)&&!canPay(copy,target)&&!copy.staff.some(w=>w.remaining&&
+       copy.stock[w.recipe]<capacity(copy)&&canPay(copy,cost(copy,w.recipe))))break;
   }
   return null;
 }
-export const preferred=(s:State,k:number)=>k===3&&profile(s,k).includes('P26')?2:[0,0,0,1,0,2,3,1,0][k];
+export const preferred=(s:State,k:number)=>k===3&&profile(s,k).includes('P26')?3:[0,1,2,2,0,3,4,2,0][k];
 export type Action =
-  | {kind:'assist'|'level'|'mode'|'method', index:number}
-  | {kind:'deliver', index:number, serial:number}
-  | {kind:'assign'|'bench', worker:number,index:number}
+  | {kind:'hire'|'stop',worker:number}
+  | {kind:'manual',item:number}
+  | {kind:'level'|'method',index:number}
+  | {kind:'deliver',index:number,serial:number}
+  | {kind:'assign',worker:number,item:number,count:number}
   | {kind:'build'|'auto'}
   | {kind:'refresh',worker:number,roll:number};
-export function canHelp(s:State,i:number){
-  const id=product(s,i);
-  return s.charge>0&&id>=0&&s.stock[id]+incoming(s)[id]<capacity(s)&&canPay(s,cost(s,id))&&!(i===2&&s.mode===4);
+export function manualReason(s:State,id:number) {
+  if(!Number.isInteger(id)||id<0||id>4||(!s.phase&&id===4))return '修好渡口后开放';
+  if(s.stock[id]+incoming(s)[id]>=capacity(s))return '库存已满';
+  const inputs=handCost(s,id),miss=inputs.findIndex((n,i)=>n>s.stock[i]);
+  return miss<0?'':'还缺 '+(inputs[miss]-s.stock[miss])+' '+items[miss];
 }
 export function act(s:State,a:Action,random=Math.random):string {
   switch(a.kind){
+    case 'hire':{
+      const k=a.worker,c=crew[k];
+      if(!applicants(s).includes(k))return '当前无法签约';
+      if(filled(s)>=seats(s))return '工社名额已满';
+      if(s.stock[5]<c.cost)return '金币不足，先去交付委托';
+      s.stock[5]-=c.cost;
+      s.staff[k].recipe=preferred(s,k);
+      s.jobs[k]=resting;
+      return c.name+'已签约，请安排工位';
+    }
     case 'assign':{
       const k=a.worker,c=crew[k],w=s.staff[k];
-      if(!c||!jobs[a.index]||c.unlock>s.phase)return '伙伴还没到达';
-      if(s.jobs[k]===a.index)return '已在这里工作';
-      const joining=s.jobs[k]<0;
-      if(joining){
-        if(filled(s)>=seats(s))return '名额已满，修桥后可再招人';
-        if(s.stock[5]<c.cost)return '金币不足，先去交付委托';
-        s.stock[5]-=c.cost;w.bench=preferred(s,k);
-      }else if(k===4&&s.seconds>=w.until){w.burst=3;w.until=s.seconds+120;}
-      s.jobs[k]=a.index;
-      return c.name+(joining?'加入工社，前往':w.task?'将在这批完成后前往':'已调往')+jobs[a.index];
+      if(!c||!signed(s,k))return '请先签约';
+      if(!Number.isInteger(a.item)||!tasks[a.item]||(!s.phase&&a.item===4)||
+         !Number.isInteger(a.count)||a.count<1||a.count>99)return '请选择工种和批数';
+      if(w.task||w.remaining)return '请先收工';
+      const site=Math.min(a.item,2);
+      if(k===4&&w.last>=0&&Math.min(w.last%5,2)!==site&&s.seconds>=w.until){w.burst=3;w.until=s.seconds+120;}
+      w.recipe=a.item;w.remaining=a.count;s.jobs[k]=site;
+      return c.name+' · '+tasks[a.item]+' '+a.count+' 批';
+    }
+    case 'stop':{
+      const k=a.worker,w=s.staff[k];
+      if(!w||s.jobs[k]<0)return '暂无派工';
+      w.remaining=0;
+      if(!w.task)s.jobs[k]=resting;
+      return crew[k].name+(w.task?'做完这批就收工':'已收工');
     }
     case 'refresh':{
       const k=a.worker,w=s.staff[k];
-      if(!s.phase||!candidates.includes(k)||s.jobs[k]>=0||w.roll!==a.roll)return '候选已变化';
+      if(!applicants(s).includes(k)||pools[k].length<2||w.roll!==a.roll)return '候选已变化';
       if(s.stock[5]<5)return '刷新需要 5 金币';
       w.roll=(w.roll+1+Math.floor(random()*(pools[k].length-1)))%pools[k].length;
       s.stock[5]-=5;return '已更新'+crew[k].name+'的候选词条';
     }
-    case 'bench':
-      if(!s.phase||s.jobs[a.worker]!==2||!benches[a.index])return '工位未开放';
-      s.staff[a.worker].bench=a.index;
-      s.mode=0;
-      return crew[a.worker].name+' · '+benches[a.index]+'，下批生效';
     case 'method':
       if(!s.phase||!methods[a.index])return '修好渡口后解锁';
       s.method=a.index;return '下批木板采用'+methods[a.index].name;
-    case 'mode':
-      if(!crafts[a.index]||(!s.phase&&a.index===3))return '修好渡口后解锁';
-      s.mode=a.index;return '下批起切换为'+crafts[a.index];
-    case 'assist':{
-      const i=a.index,id=product(s,i);
-      if(!canHelp(s,i))return '请检查精力、原料和仓库余量';
+    case 'manual':{
+      const id=a.item,reason=manualReason(s,id);
+      if(reason)return reason;
       const gain=Math.min(capacity(s)-s.stock[id]-incoming(s)[id],id<2?3:1);
-      pay(s,cost(s,id));s.stock[id]+=gain;s.charge--;
+      pay(s,handCost(s,id));s.stock[id]+=gain;
       return items[id]+' +'+gain;
     }
     case 'level': {
@@ -345,20 +342,21 @@ export function load(raw:string|null,now:number):State {
   const s:State=JSON.parse(raw);
   const int=(n:number,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
   const list=(a:number[],count:number,lo=0,hi?:number)=>Array.isArray(a)&&a.length===count&&a.every(x=>int(x,lo,hi));
-  if(!s||s.version!==2||!int(s.at)||!int(s.phase,0,1e7)||!int(s.seconds)||!int(s.build,0,project(s.phase).time)
-    ||!list(s.stock,6)||!list(s.levels,3,1,maxLevel(s))||!list(s.jobs,crew.length,-1,2)||filled(s)>seats(s)
-    ||s.jobs.some((job,i)=>i<3?job<0:job>=0&&s.phase<crew[i].unlock)
-    ||!int(s.mode,0,4)||(!s.phase&&s.mode===3)||!int(s.method,0,s.phase?2:0)||!list(s.orders,2)
-    ||typeof s.auto!=='boolean'||(s.auto&&s.phase<3)||!int(s.charge,0,6)||!int(s.rest,0,3)
+  if(!s||s.version!==3||!int(s.at)||!int(s.phase,0,1e7)||!int(s.seconds)||!int(s.build,0,project(s.phase).time)
+    ||!list(s.stock,6)||!list(s.levels,3,1,maxLevel(s))||!list(s.jobs,crew.length,resting,2)||filled(s)>seats(s)
+    ||s.jobs.some((job,i)=>job!==-1&&i>=3&&s.phase<crew[i].unlock)
+    ||!int(s.method,0,s.phase?2:0)||!list(s.orders,2)
+    ||typeof s.auto!=='boolean'||(s.auto&&s.phase<3)
     ||!Array.isArray(s.staff)||s.staff.length!==crew.length)throw Error('存档格式有误');
   const occupied=new Set<number>();
   s.staff.forEach((w,k)=>{
-    if(!w||!int(w.roll,0,pools[k].length-1)||!int(w.bench,0,3)||!int(w.last,-1,12)
+    if(!w||!int(w.roll,0,pools[k].length-1)||!int(w.recipe,0,4)||!int(w.remaining,0,99)||!int(w.last,-1,12)
       ||![w.run,w.harvests,w.processed,w.bonus,w.boosts,w.until].every(n=>int(n))
       ||!int(w.carry,0,99)||!list(w.credit,4,0,4)||!list(w.returned,4)||!int(w.burst,0,3))throw Error('员工档案有误');
     const t=w.task;
+    if(s.jobs[k]>=0?(!w.remaining&&!t)||s.jobs[k]!==Math.min(w.recipe,2)||(!s.phase&&w.recipe===4):w.remaining||t)throw Error('派工记录有误');
     if(t===null)return;
-    if(!t||s.jobs[k]<0||!int(t.item,0,s.phase?4:3)||!int(t.method,0,2)||!int(t.total,1,60000)
+    if(!t||!signed(s,k)||w.recipe!==t.item||!int(t.item,0,s.phase?4:3)||!int(t.method,0,2)||!int(t.total,1,60000)
       ||!int(t.left,1,t.total)||!int(t.qty,1,t.item<2?6:2)||!int(t.refund,-1,3)
       ||typeof t.talent!=='boolean'||!Array.isArray(t.active)||!t.active.every(id=>profile(s,k).includes(id))
       ||(t.item>=2&&occupied.has(t.item)))throw Error('生产记录有误');
@@ -374,16 +372,33 @@ export function load(raw:string|null,now:number):State {
 export function importValley(old:import('./legacy').State,workshopItem:number) {
   const s=start(old.at);
   s.stock=old.stock.slice();s.phase=old.phase;s.build=old.build;s.levels=old.levels.slice();
-  s.mode=old.mode;s.orders=old.orders.slice();s.seconds=old.seconds;s.auto=old.auto;
-  s.rest=old.rest;s.charge=old.charge;
-  old.jobs.forEach((j,k)=>{s.jobs[k]=j;s.staff[k].bench=preferred(s,k);});
+  s.orders=old.orders.slice();s.seconds=old.seconds;s.auto=old.auto;
+  old.jobs.forEach((j,k)=>{if(j>=0){s.jobs[k]=resting;s.staff[k].recipe=preferred(s,k);}});
   old.work.forEach((work,i)=>{
-    const k=s.jobs.indexOf(i),id=i<2?i:workshopItem;
+    const k=old.jobs.indexOf(i),id=i<2?i:workshopItem;
     if(!work||k<0||id<0||s.stock[id]>=capacity(s)||!canPay(s,cost(s,id)))return;
     const t=preview(s,k,id);
     t.qty=Math.min(capacity(s)-s.stock[id],t.qty);
     t.left=Math.max(1,Math.ceil(t.total*(1-work/[20,25,25,25,40][id])));
-    s.staff[k].task=t;pay(s,cost(s,id));
+    s.jobs[k]=i;s.staff[k].recipe=id;s.staff[k].task=t;pay(s,cost(s,id));
   });
   return s;
+}
+
+// Retain existing employees and any paid batch, never convert a former automatic
+// assignment into a new order. The original key remains untouched.
+export function importPrevious(raw:string,now:number):State {
+  const old=JSON.parse(raw);
+  if(old?.version!==2||old.jobs?.length!==crew.length||!Array.isArray(old.staff)||
+     old.staff.length!==crew.length)throw Error('旧存档格式有误');
+  const s=start(now);
+  s.stock=old.stock;s.at=old.at;s.phase=old.phase;s.build=old.build;s.levels=old.levels;
+  s.method=old.method;s.orders=old.orders;s.seconds=old.seconds;s.auto=old.auto;
+  s.staff.forEach((_,k)=>{
+    const w=old.staff[k],job=old.jobs[k];
+    if(!Number.isInteger(job)||job<(k<3?0:-1)||job>2||job<0&&w.task)throw Error('旧分工记录有误');
+    s.staff[k]={...w,remaining:0,recipe:w.task?.item??preferred(s,k)};
+    s.jobs[k]=job<0?-1:w.task?Math.min(w.task.item,2):resting;
+  });
+  return load(JSON.stringify(s),now);
 }

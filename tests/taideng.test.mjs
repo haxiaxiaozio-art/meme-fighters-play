@@ -5,200 +5,191 @@ import ts from 'typescript';
 
 const source=await readFile(new URL('../src/taideng/engine.ts',import.meta.url),'utf8');
 const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
-const {start,advance,act,load,canPay,project,canDeliver,capacity,purseTarget,remaining,plan,profile,preview,eta,importValley,incoming,canHelp}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+const {start,advance,act,load,canPay,project,canDeliver,capacity,purseTarget,remaining,plan,profile,preview,eta,importValley,incoming,manualReason,resting,importPrevious,applicants,filled,order,orderStatus}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
 
-test('A new workshop can reach the festival with its original shifts and no manual gathering',()=>{
-  const s=start(0);
-  for(let sec=1;sec<=7200 && s.phase<5;sec++){
-    advance(s,sec*1000);
-    assert.ok(s.stock.every((x,i)=>x>=0&&(i===5||x<=capacity(s))));
-    if(s.build)continue;
-    const required=project(s.phase).need;
-    if(canPay(s,required)){
-      act(s,{kind:'build'});
-      const locked=structuredClone(s);
-      act(s,{kind:'build'});
-      assert.deepEqual(s,locked);
-    }else if(!s.auto&&s.stock[5]<required[5]){
-      for(const index of [0,1])if(canDeliver(s,index,true))act(s,{kind:'deliver',index,serial:s.orders[index]});
-    }
+const hand=(s,item,n=1)=>{
+  for(let i=0;i<n;i++){
+    assert.equal(manualReason(s,item),'');
+    act(s,{kind:'manual',item});
   }
-  assert.equal(s.phase,5);
-  assert.ok(s.auto);
-});
-
-test('Offline shifts match live ticks through construction, including fractional time and the one-day cap',()=>{
-  const s=start(900);
-  advance(s,25900);
-  act(s,{kind:'build'});
-  assert.equal(s.build,12);
-  const resumed=load(JSON.stringify(s),999999);
-  for(let t=26000;t<600000;t+=375) advance(s,t);
-  advance(s,600000);advance(resumed,600000);
-  assert.deepEqual(resumed,s);
-  assert.equal(resumed.phase,1);
-  const oldTime=s.at;
-  assert.equal(advance(s,oldTime+3*86400000),86400);
-  assert.equal(advance(s,oldTime+3*86400000),0);
-  assert.equal(advance(s,oldTime+2*86400000),0);
-});
-
-test('The caravan protects construction supplies, pauses with enough gold and permits a manual choice',()=>{
-  const s=start(0);
-  s.phase=3;s.auto=true;s.mode=4;s.orders=[1,1];s.stock=[50,50,55,35,25,10];
-  advance(s,90000);
-  assert.deepEqual(s.orders,[1,1]);
-  act(s,{kind:'deliver',index:0,serial:s.orders[0]});
-  assert.equal(s.stock[2],53);
-  act(s,{kind:'mode',index:0});
-  advance(s,86400000);
-  assert.ok(canPay(s,project(3).need));
-  assert.ok(s.stock[5]>=purseTarget(s)&&s.stock[5]<purseTarget(s)+45);
-  const counts=s.orders.slice();
-  advance(s,86400000+900000);
-  assert.deepEqual(s.orders,counts);
-});
-
-test('An unstaffed post pauses, help consumes energy and ingredients, locked hires cost nothing',()=>{
-  const s=start(0);
-  act(s,{kind:'assign',worker:3,index:1});
-  assert.equal(s.jobs[3],-1);assert.equal(s.stock[5],12);
-  act(s,{kind:'assign',worker:2,index:0});
-  advance(s,12000);
-  assert.equal(s.stock[2],0);
-  const wood=s.stock[0];
-  act(s,{kind:'assist',index:2});
-  assert.equal(s.stock[0],wood-3);assert.equal(s.stock[2],1);assert.equal(s.charge,5);
-  advance(s,16000);assert.equal(s.charge,6);
-  s.stock[0]=s.stock[1]=0;
-  act(s,{kind:'assist',index:2});
-  assert.equal(s.charge,6);
-});
-
-test('Invalid saves never become writable state and future timestamps do not stall production',()=>{
-  for(const change of [{stock:[3,2,-1,0,0,0]},{jobs:[0,1,2,1,2]},{mode:3},{version:3},{version:1},{method:1},{staff:[]},{auto:true},{phase:-1},{levels:[5,3,1]}]){
-    assert.throws(()=>load(JSON.stringify({...start(0),...change}),0));
-  }
-  const s=load(JSON.stringify(start(100000)),100);
-  assert.equal(advance(s,5100),5);
-});
-
-test('An order that the caravan just fulfilled cannot spend supplies on the replacement',()=>{
-  const s={...start(0),phase:3,seconds:89,auto:true,mode:4,stock:[100,100,55,35,25,0]};
-  const clicked={kind:'deliver',index:0,serial:s.orders[0]};
-  advance(s,1000);
-  assert.deepEqual(s.orders,[1,1]);
-  const afterVisit=structuredClone(s);
-  act(s,clicked);
-  assert.deepEqual(s,afterVisit);
-});
-
-test('Switching plans and roles lets the original worker finish a prepaid batch exactly once',()=>{
-  const s={...start(0),phase:1,mode:3,stock:[24,12,2,1,0,20]};
-  advance(s,1000);
-  assert.equal(remaining(s,2),15);
-  assert.deepEqual(s.stock.slice(2,5),[0,0,0]);
-  act(s,{kind:'mode',index:1});
-  act(s,{kind:'assign',worker:2,index:0});
-  assert.equal(s.staff[2].task.item,4);
-  advance(s,16000);
-  assert.deepEqual(s.stock.slice(2,5),[0,0,1]);
-  advance(s,30000);
-  assert.deepEqual(s.stock.slice(2,5),[0,0,1]);
-});
-
+};
+const hire=(s,worker)=>act(s,{kind:'hire',worker});
+const assign=(s,worker,item,count)=>act(s,{kind:'assign',worker,item,count});
 function ferry(){
   const s=start(0,()=>0);
-  advance(s,19000);
-  act(s,{kind:'build'});
-  advance(s,31000);
+  hand(s,0,3);hand(s,1,2);hand(s,2,3);hand(s,3,2);
+  assert.deepEqual(s.stock,[0,0,3,2,0,0]);
+  act(s,{kind:'build'});advance(s,12000);
   assert.equal(s.phase,1);
-  assert.equal(s.stock[5],32);
+  assert.deepEqual(s.stock,[0,0,0,0,0,20]);
   return s;
 }
-test('A new ferry pays for a first hire and the forecast matches actual parallel work',()=>{
-  const s=ferry(),before=structuredClone(s),hire={kind:'assign',worker:3,index:2};
-  const original=eta(s),hired=eta(s,c=>act(c,hire));
-  assert.deepEqual(s,before);
-  assert.ok(hired>0&&hired<original);
-  act(s,hire);
-  assert.equal(s.stock[5],0);
-  advance(s,32000);
-  assert.notEqual(s.staff[2].task.item,s.staff[3].task.item);
-  advance(s,31000+(hired-1)*1000);
-  assert.equal(canPay(s,project(1).need.slice(0,5)),false);
-  advance(s,31000+hired*1000);
-  assert.ok(canPay(s,project(1).need.slice(0,5)));
-  assert.ok(s.staff[3].boosts>0);
-  assert.ok(s.staff[3].returned[0]>0);
+
+test('Empty hands: time alone never makes goods, hires, money, or any offline reward',()=>{
+  const s=start(0);
+  assert.equal(filled(s),0);
+  assert.deepEqual(applicants(s),[]);
+  assert.deepEqual(s.stock,[0,0,0,0,0,0]);
+  for(const k of [0,1,2,3,4]){hire(s,k);assign(s,k,k,5)}
+  for(const item of [2,3,4,5,-1])act(s,{kind:'manual',item});
+  advance(s,600000);
+  const resumed=load(JSON.stringify(s),100000000);
+  assert.equal(advance(resumed,100000000),86400);
+  assert.equal(advance(resumed,100000000),0);
+  assert.deepEqual(resumed.stock,[0,0,0,0,0,0]);
+  assert.ok(resumed.jobs.every(j=>j===-1));
+  assert.ok(resumed.staff.every(w=>w.task===null&&!w.remaining));
+  hand(s,0,12);hand(s,1,4);
+  advance(s,8400000);
+  assert.deepEqual(s.stock,[36,12,0,0,0,0]);
 });
 
-test('A single candidate reroll is paid once, locks on hire, and cannot exceed the bridge crew limit',()=>{
-  const s=ferry();
-  const flip={kind:'refresh',worker:3,roll:0};
-  act(s,flip,()=>0);act(s,flip);
-  assert.equal(s.stock[5],27);
-  assert.equal(s.staff[3].roll,1);
-  assert.equal(s.staff[5].roll,0);
-  act(s,{kind:'assign',worker:3,index:2});
-  assert.equal(s.jobs[3],-1);
-  s.stock[5]=96;
-  for(const worker of [3,5,6])act(s,{kind:'assign',worker,index:2});
-  act(s,{...flip,roll:1});
-  assert.equal(s.stock[5],32);
-  assert.equal(s.jobs[6],-1);
-  assert.deepEqual(profile(load(JSON.stringify(s),s.at),3),['P18','P26','N13']);
-  s.stock[5]=0;
-  const before=structuredClone(s);
-  act(s,{...flip,worker:6},()=>assert.fail('unpaid roll'));
-  assert.deepEqual(s,before);
+test('Players can earn coins, build through the first festival entirely by hand, and keep the caravan off',()=>{
+  const s=start(0);
+  function make(i,n){
+    while(s.stock[i]<n){
+      if(i===2)make(0,s.phase?4:3);
+      if(i===3)make(1,3);
+      if(i===4){make(2,2);make(3,1)}
+      hand(s,i);
+    }
+  }
+  for(let phase=0;phase<5;phase++){
+    const p=project(phase);
+    while(s.stock[5]<p.need[5]){
+      const req=order(s,0);
+      make(2,req.need[2]);make(0,req.need[0]);
+      act(s,{kind:'deliver',index:0,serial:s.orders[0]});
+    }
+    for(const id of [4,3,2])make(id,p.need[id]);
+    assert.ok(canPay(s,p.need));
+    act(s,{kind:'build'});const locked=structuredClone(s);act(s,{kind:'build'});
+    assert.deepEqual(s,locked);
+    advance(s,s.at+1000*p.time);
+    assert.equal(s.phase,phase+1);
+    assert.equal(filled(s),0);
+    assert.equal(s.auto,false);
+  }
 });
-test('The bridge bill counts installed kits, shared stock and prepaid material once',()=>{
-  const s={...start(0),phase:1,stock:[0,0,0,0,0,0]};
-  assert.deepEqual(plan(s).left,[56,24,14,8,3,30]);
-  s.stock=[0,0,6,5,1,36];
-  assert.deepEqual(plan(s).left,[24,6,6,2,2,0]);
-  advance(s,1000);
-  assert.deepEqual(s.stock.slice(2,5),[4,4,1]);
-  assert.deepEqual(plan(s).left.slice(2),[6,2,1,0]);
-  assert.equal(plan(s).pending[4],1);
-  s.stock=[12,12,10,7,1,36];s.orders=[1,1];
-  assert.equal(canDeliver(s,0,false),true);
-  assert.equal(canDeliver(s,0,true),false);
+
+test('Hiring costs coins once, then stops until an explicit order. Finishing 3 batches never queues more',()=>{
+  const s=ferry();hire(s,0);hire(s,0);
+  assert.equal(s.stock[5],6);assert.equal(s.jobs[0],resting);
+  advance(s,90000);
+  assert.equal(s.stock[0],0);
+  for(const n of [0,-1,1.2,100])assign(s,0,0,n);
+  assert.equal(s.jobs[0],resting);
+  assign(s,0,0,3);assign(s,0,1,20);
+  const copy=load(JSON.stringify(s),120000);
+  for(let n=1;n<=30;n++)advance(s,90000+n*1000);
+  advance(copy,120000);
+  assert.deepEqual(s,copy);
+  assert.equal(s.stock[0],12);assert.equal(s.jobs[0],resting);
+  assert.equal(s.staff[0].harvests,3);
+  advance(s,86400000);
+  assert.deepEqual(s.stock,[12,0,0,0,0,6]);
 });
-test('Changing saw method mid-cut keeps the paid cost, speed and fractional refund of the running job',()=>{
-  const s={...start(0,()=>0),phase:1,mode:1,stock:[50,0,0,0,0,32]};
-  act(s,{kind:'assign',worker:2,index:1});act(s,{kind:'assign',worker:3,index:2});
-  advance(s,1000);
-  assert.equal(s.stock[0],46);
+
+test('Waiting on a missing input never makes it, stopping a prepaid batch finishes it only once',()=>{
+  const s=ferry();hire(s,2);assign(s,2,4,5);
+  advance(s,120000);assert.equal(s.staff[2].remaining,5);
+  hand(s,0,6);hand(s,1,2);hand(s,2,4);hand(s,3,2);
+  advance(s,121000);assert.equal(remaining(s,2),15);
+  assert.deepEqual(s.stock.slice(2,5),[2,1,0]);
+  act(s,{kind:'stop',worker:2});assign(s,2,0,10);
+  const copy=load(JSON.stringify(s),200000);
+  advance(copy,200000);
+  assert.deepEqual(copy.stock.slice(2,5),[2,1,1]);
+  assert.equal(copy.jobs[2],resting);
+  assign(copy,2,0,1);advance(copy,210000);assert.equal(copy.jobs[2],resting);
+});
+
+test('Only requested artisans process batches in parallel. Saw changes retain prepaid cost and refundable offcuts',()=>{
+  const s=ferry();s.stock[5]=50;
+  hire(s,3);hire(s,2);
+  hand(s,0,15);hand(s,1,8);
+  assign(s,3,2,8);assign(s,2,3,3);
+  advance(s,13000);
+  assert.equal(s.stock[0],41);assert.equal(s.stock[1],21);
   const batch=structuredClone(s.staff[3].task);
   act(s,{kind:'method',index:1});
   assert.deepEqual(s.staff[3].task,batch);
   assert.equal(preview(s,3,2).total,Math.ceil(10000/1.12));
-  advance(s,11000);
-  assert.equal(s.staff[3].credit[0],4);
-  assert.equal(s.staff[3].returned[0],0);
+  advance(s,23000);
+  assert.equal(s.staff[3].credit[0],4);assert.equal(s.staff[3].returned[0],0);
   assert.equal(s.staff[3].task.method,1);
-  advance(s,20000);
-  assert.equal(s.staff[3].returned[0],1);
-  assert.equal(s.staff[3].run,1);
+  advance(s,32000);
+  assert.equal(s.staff[3].returned[0],1);assert.equal(s.staff[3].run,1);
+  advance(s,240000);
+  assert.equal(s.staff[3].boosts,2);assert.equal(s.stock[2],8);
+  assert.equal(s.stock[3],3);assert.equal(s.stock[4],0);
+  const wood=s.stock[0];hand(s,2);assert.equal(s.stock[0],wood-4);
 });
-test('Saved active shifts survive across 10 minutes, including a changed method, without exceeding warehouse space',()=>{
+
+test('Manual clicks respect reserved capacity and awarded output, even with a pending order',()=>{
+  const s=ferry();hire(s,0);s.stock[0]=75;assign(s,0,0,1);advance(s,13000);
+  assert.equal(incoming(s)[0],4);hand(s,0);
+  assert.equal(s.stock[0],76);assert.equal(manualReason(s,0),'库存已满');
+  advance(s,18000);assert.equal(s.stock[0],capacity(s));
+});
+test('Forecast and bridge ledger use only assigned quantities, once per prepaid input',()=>{
   const s=ferry();
-  act(s,{kind:'assign',worker:3,index:2});
-  act(s,{kind:'method',index:2});
-  advance(s,60000);
-  const copy=load(JSON.stringify(s),s.at);
-  for(let sec=61;sec<=600;sec++){
-    advance(s,sec*1000);
-    assert.ok(incoming(s).every((n,i)=>i===5||n+s.stock[i]<=capacity(s)));
+  assert.deepEqual(plan(s).left,[56,24,14,8,3,10]);
+  assert.equal(eta(s),null);
+  s.stock=[0,0,6,5,1,36];
+  assert.deepEqual(plan(s).left,[24,6,6,2,2,0]);
+  hire(s,2);assign(s,2,4,2);
+  advance(s,13000);
+  assert.deepEqual(s.stock.slice(2,5),[4,4,1]);
+  assert.equal(plan(s).pending[4],1);
+  assert.deepEqual(plan(s).left.slice(2,5),[6,2,1]);
+  s.stock=[12,12,10,7,1,36];s.orders=[1,1];
+  assert.equal(canDeliver(s,0,false),true);
+  assert.equal(canDeliver(s,0,true),false);
+  const time=eta(s);assert.equal(time,31);
+  advance(s,s.at+time*1000);assert.ok(canPay(s,project(1).need));
+});
+test('Rerolls affect only unsigned skilled candidates, and resting staff use seats',()=>{
+  const s=ferry();s.stock[5]=155;
+  const flip={kind:'refresh',worker:3,roll:0};
+  act(s,flip,()=>0);act(s,flip);
+  assert.equal(s.stock[5],150);
+  assert.equal(s.staff[3].roll,1);assert.equal(s.staff[5].roll,0);
+  for(const k of [3,0,1,2,6,7])hire(s,k);
+  assert.equal(filled(s),5);assert.equal(s.jobs[7],-1);
+  const before=structuredClone(s);
+  act(s,{...flip,roll:1});assert.deepEqual(s,before);
+  assert.deepEqual(profile(load(JSON.stringify(s),s.at),3),['P18','P26','N13']);
+  s.stock[5]=0;
+  act(s,{...flip,worker:5},()=>assert.fail('unpaid roll'));
+  assert.equal(s.staff[5].roll,0);
+});
+
+test('No implicit caravan and no duplicate manual delivery after a paid order',()=>{
+  const s={...start(0),phase:3,seconds:89,stock:[100,100,55,35,25,0]};
+  advance(s,1000);assert.deepEqual(s.orders,[0,0]);
+  act(s,{kind:'auto'});advance(s,91000);
+  assert.deepEqual(s.orders,[1,1]);
+  const afterVisit=structuredClone(s);
+  act(s,{kind:'deliver',index:0,serial:0});assert.deepEqual(s,afterVisit);
+  advance(s,180000);assert.deepEqual(s.orders,[1,1]);
+  act(s,{kind:'deliver',index:0,serial:1});assert.equal(s.stock[2],53);
+});
+
+test('Invalid saves do not become writable and future timestamps do not stall the clock',()=>{
+  for(const change of [{stock:[3,2,-1,0,0,0]},{jobs:[0,1,2,1,2]},{version:2},{version:1},{method:1},{staff:[]},{auto:true},{phase:-1},{levels:[5,3,1]}]){
+    assert.throws(()=>load(JSON.stringify({...start(0),...change}),0));
   }
+  const s=load(JSON.stringify(start(100000)),100);assert.equal(advance(s,5100),5);
+});
+
+test('Existing v2 staff finish only the prepaid batch before resting. Prior inventory stays accessible',()=>{
+  const prior={...start(0),version:2,phase:1,stock:[6,4,2,0,0,12],jobs:[0,1,2,-1,-1,-1,-1,-1,-1]};
+  prior.staff[2].task=preview(prior,2,2);
+  const copy=importPrevious(JSON.stringify(prior),1000);
+  assert.deepEqual(copy.stock,prior.stock);assert.equal(filled(copy),3);
   advance(copy,600000);
-  assert.deepEqual(s,copy);
-  assert.ok(s.staff[3].returned[0]>0);
-  assert.equal(canHelp(s,0),false);
-  const broken=structuredClone(s);broken.staff[0].task={...preview(s,0,0),left:0};
-  assert.throws(()=>load(JSON.stringify(broken),s.at));
+  assert.deepEqual(copy.stock,[6,4,3,0,0,12]);assert.equal(copy.jobs[2],resting);
 });
 test('The old river is settled separately and migrated with its active shifts, money, upgrades and crew',async()=>{
   const oldSource=await readFile(new URL('../src/taideng/legacy.ts',import.meta.url),'utf8');
@@ -209,7 +200,38 @@ test('The old river is settled separately and migrated with its active shifts, m
   const original=structuredClone(prior);
   const s=importValley(prior,old.product(prior,2));
   assert.deepEqual(prior,original);
-  assert.equal(s.phase,2);assert.equal(s.jobs[3],2);assert.equal(s.stock[5],250);
+  assert.equal(s.phase,2);assert.equal(s.jobs[3],resting);assert.equal(s.stock[5],250);
   assert.deepEqual(load(JSON.stringify(s),s.at),s);
   assert.equal(advance(s,19000),0);
+});
+
+test('Two crafts can wait for different inputs while the same bench can only serve one batch at a time',()=>{
+  const s=ferry();s.stock=[8,0,0,0,0,100];
+  hire(s,2);hire(s,3);hire(s,5);
+  assign(s,2,2,1);assign(s,3,2,1);assign(s,5,3,1);
+  advance(s,13000);
+  assert.equal(orderStatus(s,3),'等待工位');
+  assert.equal(orderStatus(s,5),'等待石料');
+  advance(s,600000);
+  assert.deepEqual(s.stock.slice(0,5),[0,0,2,0,0]);
+  assert.equal(s.staff[5].remaining,1);
+  act(s,{kind:'stop',worker:5});hand(s,1);advance(s,700000);
+  assert.equal(s.stock[3],0);
+});
+
+test('An offline save and live seconds finish the same paid work and construction with no extra shifts',()=>{
+  const s=ferry();
+  s.stock=[18,18,8,5,3,120];
+  hire(s,3);hire(s,1);
+  assign(s,3,2,4);assign(s,1,1,4);act(s,{kind:'build'});
+  advance(s,13500);act(s,{kind:'method',index:2});
+  const offline=load(JSON.stringify(s),13500);
+  for(let i=14;i<=614;i++)advance(s,i*1000+500);
+  advance(offline,614500);
+  assert.deepEqual(offline,s);assert.equal(s.phase,2);
+  assert.equal(s.staff[1].harvests,4);assert.equal(s.staff[3].processed,4);
+  const stock=s.stock.slice();
+  assert.equal(advance(s,s.at+48*3600000),86400);
+  assert.deepEqual(s.stock,stock);
+  assert.equal(advance(s,s.at),0);
 });
