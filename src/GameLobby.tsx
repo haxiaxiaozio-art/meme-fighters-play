@@ -16,7 +16,7 @@ export default function GameLobby(){
   <nav className="lobby-games" aria-label="选择游戏">
    <a className="lobby-game lobby-meme" href="./?game=meme">
     <div className="lobby-art">
-     <img className="lobby-cover" src="./arena-cover.png" alt="" />
+     <img className="lobby-cover" src="./arena-cover.webp" alt="" />
      <span className="lobby-number" aria-hidden="true">01</span>
     </div>
     <div className="lobby-card">

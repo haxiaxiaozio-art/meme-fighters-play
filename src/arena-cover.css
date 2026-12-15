@@ -1,0 +1,6 @@
+/* Preserve the contact point above the play button on narrow 4:3 posters. */
+@media (max-width: 420px) {
+ .game-poster .play-panel { bottom: 4%; }
+ .game-poster .play-button { padding: 8px 14px; min-height: 44px; }
+ .game-poster .play-panel p { margin-top: 7px; line-height: 1.3; }
+}
