@@ -322,6 +322,55 @@ export function openingJob(s:State,k:number){
   return item===undefined?null:{item,count:parts[item-2]};
 }
 
+// A quote never reserves stock, signs a contract or creates an order.
+export function budget(s:State,change=0){
+  const bridge=s.phase===1||s.phase===2&&!s.build;
+  const target=bridge?projects[2].need[5]:s.build?0:project(s.phase).need[5];
+  const balance=s.stock[5]+change;
+  return {balance,bridge,target,short:Math.max(0,target-balance),free:Math.max(0,balance-target)};
+}
+export function upgradeQuote(s:State,site:number){
+  const left=plan(s).left;
+  const saving=(item:number)=>baseTime(s,item)*left[item];
+  const item=site===2?[2,3,4].reduce((a,b)=>saving(b)>saving(a)?b:a):site;
+  const rate=1+(s.levels[site]-1)*.5;
+  const seconds=baseTime(s,item)/(s.phase>=5?1.2:1);
+  return {item,before:seconds/rate,after:seconds/(rate+.5)};
+}
+export function tradeQuote(s:State,slot:number){
+  const request=order(s,slot),funds=budget(s,request.gold);
+  const missing=request.need.map((n,i)=>Math.max(0,n-s.stock[i]));
+  if(missing.some(Boolean))return {funds,missing,loss:[]};
+  const left=plan(s).left;
+  const after=plan({...s,stock:s.stock.map((n,i)=>n-request.need[i])}).left;
+  return {funds,missing,loss:after.slice(0,5).map((n,i)=>Math.max(0,n-left[i]))};
+}
+// Trial shifts compare the same task, method and site level, with no waiting.
+export function trialShift(s:State,k:number,item:number,count:number){
+  const {qty,seconds,first}=shiftEstimate(s,k,item,count);
+  const rate=(1+(s.levels[Math.min(item,2)]-1)*.5)*(s.phase>=5?1.2:1);
+  const baseSeconds=Math.ceil(Math.ceil(baseTime(s,item)*1000/rate)*count/1000);
+  const refund=first.refund;
+  const returned=refund<0?0:Math.floor((s.staff[k].credit[refund]+cost(s,item)[refund]*count)/5);
+  return {first,qty,seconds,baseSeconds,baseQty:count*(item<2?3:1),refund,returned};
+}
+export function bridgeJob(s:State,k:number){
+  if(s.phase!==2||s.build||!s.stock[4])return null;
+  const {left}=plan(s);
+  const available=[0,1,2,3,4].filter(id=>left[id]>0&&
+    !s.staff.some(w=>w.recipe===id&&(w.task||w.remaining)));
+  const usable=available.filter(i=>canPay(s,cost(s,i)));
+  const best=preferred(s,k);
+  // A specialist can get ready for the supply shift of a second worker.
+  const supply=best-2;
+  const paired=(best===2||best===3)&&available.includes(best)&&s.staff.some((w,i)=>
+    i!==k&&(s.jobs[i]===supply||(s.jobs[i]===resting&&crew[i].job===supply)));
+  const item=usable.includes(best)||paired?best:usable.find(i=>i>=2)??usable[0];
+  if(item===undefined)return null;
+  let count=1;
+  while(count<20&&shiftEstimate(s,k,item,count).qty<left[item])count++;
+  return {item,count};
+}
 export type Action =
   | {kind:'hire'|'stop',worker:number}
   | {kind:'manual',item:number}

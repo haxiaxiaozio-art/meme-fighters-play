@@ -28,13 +28,15 @@ export function ValleyScene({tour,show,s,strike,site,select,manage,controls,noti
   const Clock=day<.08?Moon:warmth>.25?(clock<720?Sunrise:Sunset):Sun;
   const build=preview||!s.build?-1:1-s.build/project(s.phase).time;
   const view=useRef<ValleyView|null>(null);
+  const staging=!preview&&stage===2&&!s.build;
+  const cargo=JSON.stringify(staging?s.stock.slice(2,5).map((n,i)=>Math.min(n,project(2).need[i+2])):[]);
   const team=JSON.stringify(preview?[]:shifts(s));
   useEffect(()=>{
     const value:ValleyView={stage,progress:build,site:preview?-1:site,clock,yaw:angle*.215,
-      strike:preview?opening:strike,team:JSON.parse(team)};
+      strike:preview?opening:strike,team:JSON.parse(team),cargo:JSON.parse(cargo)};
     view.current=value;
     renderer.current?.set(value);
-  },[stage,build,site,clock,angle,preview,strike,team]);
+  },[stage,build,site,clock,angle,preview,strike,team,cargo]);
   useEffect(()=>{
     const el=canvas.current!;
     let mounted=true;
@@ -94,7 +96,7 @@ export function ValleyScene({tour,show,s,strike,site,select,manage,controls,noti
         })}
       </nav>
       <div className="site-controls">
-        {site<0?<span className="work-hint">选择工区查看近景，也可以直接在下方劳作。</span>:<>
+        {site<0?<span className="work-hint">{active&&staging&&s.stock.slice(2,5).some(Boolean)?'桥头堆着已备好的桥料，开工时才扣除。':'选择工区查看近景，也可以直接在下方劳作。'}</span>:<>
         {site!==3&&<button className="square" aria-label={'设置'+jobs[site]} onClick={()=>manage(site)}><Settings2/></button>}
         {controls}</>}
         <span className={'work-note'+(notice?' visible':'')} role="status" key={strike.seq}>{notice}</span>

@@ -1,0 +1,122 @@
+/* Ferry landing. The canvas is scenery only. */
+dialog.hiring {width:min(1020px,96vw);max-height:95dvh;background:var(--sheet);overscroll-behavior:contain}
+.hiring .inside {padding:0}
+.hiring header {min-height:52px;padding:5px 15px 5px 22px}
+.hiring header h2 {font-size:20px}
+.hiring .dialog-note {margin:0}
+.recruit {
+  display:grid;grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);
+  grid-template-areas:"head panel" "scene panel" "list panel";grid-template-rows:auto auto 1fr
+}
+.quay-head {grid-area:head;display:flex;align-items:center;padding:10px 18px;background:#f2ead3;gap:20px;color:var(--green);font-size:14px;font-weight:bold}
+.quay-head span,.bio-line,.new-member,.trial-job>div,.trial-job label,.trial-job .yield,.fee,.hiring-cost button,.waiting-list>div:first-child,.join-actions {display:flex;align-items:center;gap:7px}
+.quay-head span:first-child {margin-right:auto}
+.quay-head span:last-child,.fee {color:#854016}
+.quay-head svg:not(.item) {width:16px;height:16px}
+.quay-stage {grid-area:scene;position:relative;overflow:hidden;isolation:isolate;background:#47685b}
+.arrival {width:100%;height:auto;aspect-ratio:384/180;display:block;image-rendering:pixelated}
+.quay-stage:after {content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 32px #291a3152;background:linear-gradient(130deg,#ffdd8840,transparent 40%,#42253b12)}
+.interview,.onboard {grid-area:panel;min-width:0;display:flex;flex-direction:column;border-left:1px solid #c8b992;padding:20px 19px}
+.bio-line,.new-member {gap:12px}
+.bio-line .face,.new-member .face {width:60px;height:60px;border-radius:9px;box-shadow:inset 0 -5px #cfa569}
+.bio-line h3,.new-member h3 {display:flex;justify-content:flex-start;font-size:24px}
+.bio-line small,.new-member p {font-size:13px;line-height:1.6;color:var(--green)}
+.bio-line .reroll {margin-left:auto;color:var(--green);font-size:13px;min-height:40px;gap:4px}
+.reroll svg {width:15px}
+.reroll:disabled {color:#85785f}
+.merits {font-size:13px;line-height:1.65;margin:14px 0;border-block:1px dashed #d6c498}
+.merits>div {display:grid;grid-template-columns:auto 1fr;gap:10px;padding:9px 0}
+.merits strong {display:block;align-self:start;font-size:12px;padding:1px 7px;border-radius:4px;background:#dce9cc;color:#22573e}
+.merits b,.merits em {color:#215d47}
+.merits .weak {border-top:1px solid #e7ddc4;color:#753d28}
+.merits .weak b,.merits .weak em {color:#91391f}
+.merits .weak strong {color:#89351d;background:#f6ddc4}
+.merits em {font-style:normal;font-weight:bold;font-size:11px;margin-left:6px}
+.merits.compact {margin:8px 0;border-bottom:none}
+.merits.compact>div {padding:5px 0}
+.merits.compact .weak {border:0;padding-top:0}
+.not-open,.join-note {font-size:13px;color:#765332;margin-bottom:12px}
+.trial-job {padding:12px 14px;background:#f4edd7;border-radius:6px;font-size:13px;color:#635d4c}
+.trial-job>div {flex-wrap:wrap}
+.trial-job select {min-height:34px;font-size:13px;padding:0 4px;color:var(--green);background:#fff9e8}
+.try-specialty {margin-left:auto;font-size:12px;min-height:32px;text-decoration:underline;color:var(--green)}
+.output em {display:block;font-size:12px;text-align:center;color:#8b4b1a;font-style:normal}
+.trial-job label {font-weight:bold}
+.trial-job .yield {margin:9px 0 4px;font-size:16px;color:var(--green)}
+.trial-job .yield span {margin-left:auto;font-size:14px}
+.trial-job b {color:var(--green)}
+.hiring-cost {padding-top:12px;margin-top:auto}
+.hiring-cost p {margin:0 0 8px;color:var(--rust);font-size:14px;text-align:center}
+.hiring-cost button {font-size:16px;min-height:46px}
+.waiting-list {grid-area:list;min-width:0;padding:12px 16px 17px;background:#f6efd9}
+.waiting-list>div:first-child {justify-content:space-between;color:var(--green);margin-bottom:10px}
+.waiting-list>div:first-child span {font-size:12px;color:var(--secondary)}
+.visitors {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.visitors .applicant {
+  display:grid;grid-template-columns:34px 1fr auto;gap:1px 5px;
+  border:1px solid #cebd98;background:#fffaea;border-radius:6px;color:var(--ink);
+  justify-items:start;padding:7px 6px;position:relative
+}
+.visitors .applicant:hover {background:#f1e6c6}
+.visitors .applicant[aria-pressed=true] {border-color:#31654d;box-shadow:inset 0 0 0 1px #31654d;background:#e5ecd4}
+.visitors .face {grid-row:1/3;width:34px;height:34px;border-radius:5px}
+.visitors b {font-size:14px;white-space:nowrap}
+.visitors small {grid-column:2/4;font:12px/1.45 "Microsoft YaHei",sans-serif;text-align:left}
+.visitors .fee {font:700 13px/1.3 Georgia,serif;gap:2px}
+.fee .item {width:15px;height:15px}
+.fee.dear {color:#875c4e}
+.output {grid-column:1/-1;justify-self:center;font-size:12px;color:var(--green);margin-top:4px;white-space:nowrap}
+.welcome-line {grid-area:list;padding:20px 24px;background:#f6efd9;color:var(--green)}
+.welcome-line b {font:700 18px var(--serif)}
+.welcome-line p {font:600 17px/1.8 var(--serif);margin-top:6px;color:#55402a}
+.welcome-line .replay {margin-inline:0}
+.welcomed .new-member h3 {font-size:20px;color:var(--green)}
+.onboard .join-actions {margin-top:auto}
+.join-actions button {flex:1}
+.replay {min-height:36px;color:var(--green);font-size:13px;margin:8px auto 0}
+.replay svg {width:14px}
+.onboard [role=status] {font-size:12px;text-align:center;color:var(--secondary)}
+@media(max-width:970px){
+  .visitors .applicant {grid-template-columns:31px 1fr;gap:2px;padding:5px}
+  .visitors .face {width:29px;height:29px}
+  .visitors .fee {grid-column:2}
+  .visitors small {grid-column:1/-1;justify-self:center;font-size:11px;white-space:nowrap}
+  .output {margin:0}
+  .waiting-list {padding:10px}
+}
+@media(max-width:810px){
+  dialog.hiring {width:min(540px,96vw);max-height:96dvh}
+  .hiring header {min-height:42px;padding:0 8px 0 13px}
+  .hiring header h2 {font-size:17px}
+  .recruit,.welcomed {display:flex;flex-direction:column}
+  .welcome-line {padding:10px 14px}
+  .welcome-line b {font-size:15px}
+  .welcome-line p {font-size:14px;margin-top:2px}
+  .welcome-line .replay {margin-top:0;min-height:30px}
+  .quay-head {padding:6px 12px;gap:10px;font-size:12px}
+  .quay-head span {gap:4px}
+  .quay-stage {width:100%}
+  .waiting-list {order:1;padding:7px 10px 0}
+  .waiting-list>div:first-child {font-size:13px;margin-bottom:6px}
+  .visitors {display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity;scrollbar-width:thin}
+  .visitors .applicant {min-width:100px;flex:none;scroll-snap-align:start}
+  .visitors small {display:none}
+  .interview,.onboard {order:2;padding:11px 14px 13px;border:0}
+  .bio-line .face,.new-member .face {width:44px;height:44px}
+  .bio-line h3 {font-size:19px}
+  .hiring .merits {margin:7px 0;font-size:12px}
+  .hiring .merits>div {padding:5px 0;gap:6px}
+  .not-open,.join-note {font-size:12px;margin-bottom:6px}
+  .trial-job {font-size:12px;padding:7px 9px}
+  .trial-job .yield {font-size:14px;margin:4px 0 0}
+  .hiring-cost {padding-top:7px}
+  .hiring-cost p {margin-bottom:4px;font-size:13px}
+  .hiring-cost button {min-height:41px}
+}
+@media(max-width:370px){
+  .quay-head {gap:6px;padding:6px 9px}
+  .quay-head svg:not(.item) {display:none}
+  .waiting-list>div:first-child span {font-size:11px}
+  .bio-line {gap:6px}
+  .interview,.onboard {padding-inline:10px}
+}

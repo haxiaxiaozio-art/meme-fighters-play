@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 const source=await readFile(new URL('../src/taideng/engine.ts',import.meta.url),'utf8');
 const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
-const {openingPlan,openingJob,shiftEstimate,importManual,millOpen,worksite,start,advance,act,load,canPay,project,canDeliver,capacity,purseTarget,remaining,plan,profile,preview,eta,importValley,incoming,manualReason,resting,importPrevious,applicants,filled,order,orderStatus}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+const {budget,trialShift,bridgeJob,tradeQuote,upgradeQuote,openingPlan,openingJob,shiftEstimate,importManual,millOpen,worksite,start,advance,act,load,canPay,project,canDeliver,capacity,purseTarget,remaining,plan,profile,preview,eta,importValley,incoming,manualReason,resting,importPrevious,applicants,filled,order,orderStatus}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
 
 const hand=(s,item,n=1)=>{
   for(let i=0;i<n;i++){
@@ -37,6 +37,79 @@ function workshop(){
   assert.deepEqual(s.stock,[0,0,0,0,0,20]);
   return s;
 }
+
+test('A trial uses the real crew, methods and streaks without committing a hire or work',()=>{
+  const s=workshop(),before=structuredClone(s);
+  const wood=trialShift(s,0,0,3);
+  assert.deepEqual([wood.qty,wood.baseQty,wood.seconds,wood.baseSeconds],[12,9,18,18]);
+  assert.equal(trialShift(s,2,2,3).seconds,26);
+  assert.equal(trialShift(s,3,2,5).returned,4);
+  const negative=trialShift(s,3,4,3);
+  assert.ok(negative.seconds>negative.baseSeconds);
+  assert.deepEqual(s,before);
+  s.stock[5]=32;s.stock[0]=40;
+  const q=trialShift(s,3,2,10);
+  hire(s,3);hire(s,3);
+  assert.equal(s.stock[5],0);
+  advance(s,90000);
+  assert.equal(s.jobs[3],resting);
+  assert.equal(s.stock[2],0);
+  assign(s,3,2,10);
+  advance(s,90000+(q.seconds-1)*1000);
+  assert.equal(s.stock[2],9);
+  advance(s,90000+q.seconds*1000);
+  assert.equal(s.stock[2],q.qty);
+  assert.equal(s.stock[0],q.returned);
+  assert.equal(s.jobs[3],resting);
+});
+
+test('Hiring, upgrading and delivering can be compared to the same bridge budget',()=>{
+  const s=workshop();hire(s,0);
+  s.stock[4]=1;
+  assert.deepEqual(tradeQuote(s,0).missing,[9,0,0,0,0,0]);
+  hand(s,0,3);hand(s,1,3);
+  for(const index of [0,1]){
+    const quote=tradeQuote(s,index);
+    act(s,{kind:'deliver',index,serial:0});
+    assert.deepEqual(budget(s),quote.funds);
+  }
+  const before=structuredClone(s);
+  assert.equal(budget(s).short,5);
+  assert.equal(budget(s,-18).short,23);
+  assert.equal(budget(s,-16).short,21);
+  assert.deepEqual(upgradeQuote(s,2),{item:2,before:12,after:8});
+  assert.deepEqual(s,before);
+  hire(s,2);
+  assert.equal(s.stock[5],7);
+  s.stock[0]=12;s.stock[2]=2;
+  const trade=tradeQuote(s,0);
+  assert.deepEqual(trade.loss,[20,0,2,0,0]);
+  assert.equal(trade.funds.free,2);
+  assert.equal(s.stock[2],2);
+  act(s,{kind:'deliver',index:0,serial:1});
+  assert.equal(s.stock[5],32);
+  assert.deepEqual(budget(s),trade.funds);
+  s.stock[2]=12;
+  assert.equal(upgradeQuote(s,2).item,3);
+});
+
+test('Bridge suggestions use available stock and avoid duplicate orders, even before the first tick',()=>{
+  const s=workshop();
+  assert.equal(bridgeJob(s,0),null);
+  hire(s,0);s.stock[4]=1;
+  assert.deepEqual(bridgeJob(s,0),{item:0,count:12});
+  assign(s,0,0,12);
+  assert.deepEqual(bridgeJob(s,1),{item:1,count:6});
+  assert.deepEqual(bridgeJob(s,2),{item:2,count:12});
+  advance(s,102000);
+  assert.equal(s.stock[0],48);
+  assert.deepEqual(bridgeJob(s,2),{item:2,count:12});
+  s.stock=[0,0,8,5,3,30];
+  assert.equal(bridgeJob(s,2),null);
+  act(s,{kind:'build'});
+  assert.equal(budget(s).target,0);
+  assert.equal(bridgeJob(s,2),null);
+});
 
 test('The opening guide splits the mill bill, leaves hiring optional, and counts the first kit toward the bridge',()=>{
   const blank=start(0);

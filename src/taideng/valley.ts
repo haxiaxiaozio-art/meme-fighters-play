@@ -5,7 +5,7 @@ import {workLot} from './lots';
 import {workActors} from './actors';
 import {daylight,opening,type Shift,type Strike} from './sceneState';
 
-export type ValleyView={stage:number,progress:number,clock:number,yaw:number,site:number,strike:Strike,team:Shift[]};
+export type ValleyView={stage:number,progress:number,clock:number,yaw:number,site:number,strike:Strike,team:Shift[],cargo?:number[]};
 const vertex=`
 varying vec2 vUv;
 void main(){ vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
@@ -280,6 +280,28 @@ export function createValley(canvas:HTMLCanvasElement){
     for(let j=-3;j<=3;j++)box(0,1.17-Math.abs(j)*.09,j*.18,1.55,.12,.2,j%2?red:'#dd7b38');
     glow(.7,.67,.1,.87);
   });
+  // Each visible piece is on hand. Work in progress stays at the workshop.
+  const cargo=[
+    Array.from({length:8},(_,i)=>build(()=>{
+      const x=3.95+(i%2)*.04,y=.11+.155*Math.floor(i/2),z=1.32+(i%2)*.37;
+      box(x,y,z,1.43,.145,.345,i%3?'#ca7e37':'#b16232');
+      box(x,y+.06,z,1.43,.024,.352,'#edbd71');
+      for(const edge of [-.49,.49])box(x+edge,y,z,.062,.157,.36,bark);
+    })),
+    Array.from({length:5},(_,i)=>build(()=>{
+      const x=3.74+(i%2)*.5,y=.16+.24*Math.floor(i/2);
+      box(x,y,2.03,.477,.234,.36,i%2?'#ae4527':'#c45030');
+      box(x,y+.104,2.03,.48,.032,.365,'#ef8950');
+    })),
+    Array.from({length:3},(_,i)=>build(()=>{
+      const x=3.8+i*.59,y=.26,z=.68;
+      box(x,y,z,.55,.46,.45,iron);
+      box(x,y+.1,z,.56,.16,.47,'#397780');
+      for(const edge of [-.17,.17])box(x+edge,y,z,.062,.474,.48,'#efae42');
+      box(x,y+.025,z+.245,.104,.12,.05,pale);
+      box(x,y+.255,z,.22,.068,.105,bark);
+    }))
+  ];
   const bridge=[
     build(()=>{for(const x of [1.64,2.96])box(x,.23,4,.18,.23,4.12,bark);}),
     build(()=>{for(let i=0;i<=17;i++)box(2.3,.13+.35*Math.sin(i*pi/17),1.87+i*.248,1.74,.13,.25,i%2?deck:'#b77742',0,0,-Math.cos(i*pi/17)*.241);}),
@@ -443,6 +465,7 @@ export function createValley(canvas:HTMLCanvasElement){
       if(motion.matches&&v.strike.item>=0)settle=window.setTimeout(refresh,800);
     }
     const wide=v.site<0;
+    cargo.forEach((stack,i)=>stack.forEach((piece,j)=>piece.visible=wide&&j<(v.cargo?.[i]??0)));
     common.visible=stream.visible=valleyGround.visible=bankTools.visible=wide;
     floor.visible=!wide;
     lots.forEach((lot,i)=>lot.visible=i===v.site);

@@ -5,6 +5,40 @@
   font:15px/1.55 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
   font-variant-numeric:tabular-nums; color:var(--ink); background:var(--paper); -webkit-font-smoothing:antialiased;
 }
+
+/* Bridge planning and the cost of trading supplies away */
+.build .compare-link,.orders .compare-link {
+  width:100%;min-height:37px;background:#f2e8c7;color:#74471b;font-size:14px;
+  border:1px solid #dbc99c;border-radius:6px;margin-bottom:9px;gap:7px
+}
+.orders .compare-link {margin-top:12px}
+.compare-link:hover {filter:brightness(.97)}
+.orders .order-impact {grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;
+  color:var(--green);gap:3px 12px;font-size:13px;line-height:1.5}
+.decisions {margin:14px 0;border-block:1px solid var(--line);padding:12px 0 8px}
+.decisions:first-child {border-top:0;padding-top:0;margin-top:0}
+.decisions>div,.decisions>div b,.decisions button {display:flex;align-items:center;gap:8px}
+.decisions>div {justify-content:space-between}
+.decisions>div b {font-size:15px;color:#81541c}
+.decisions button {text-align:left;width:100%;border-bottom:1px dashed var(--line);padding:10px 4px;
+  color:var(--secondary);font-size:13px;line-height:1.6;white-space:normal}
+.decisions button:hover {background:#f6eed6}
+.decisions button>svg:first-child,.decisions button>.face {width:32px;height:32px;flex-shrink:0;color:var(--green)}
+.decisions button>svg:first-child {padding:5px}
+.decisions button>span:not(.face) {flex:1;min-width:0}
+.decisions button small {display:block;font-size:12px;color:#80522c}
+.decisions button b {display:block;font-size:15px;color:var(--green)}
+.team-choice {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr));gap:6px}
+.team-choice button {padding:7px 5px;border:1px solid var(--line);border-radius:6px;font-size:12px;text-align:left;justify-content:start}
+.team-choice .face {width:32px;height:32px}
+.team-choice b,.team-choice small {display:block;font-size:13px;color:var(--green)}
+.team-choice [aria-pressed=true] {border-color:var(--green);background:#e4ecd5;box-shadow:inset 0 0 0 1px var(--green)}
+.decisions>p {font-size:12px;color:var(--secondary);margin-top:7px}
+@media(max-width:600px){
+  .orders .order-impact {font-size:12px}
+  .decisions button {padding-inline:0}
+  .decisions button>svg:first-child,.decisions button>.face {width:26px;height:26px}
+}
 /* The field note belongs to the construction ledger, outside the scene. */
 .next-step {
   background:#f2efd8;border:1px solid #d8cd9f;border-radius:6px;
@@ -321,38 +355,23 @@ dialog header button {color:var(--sheet)!important; border:0!important}
 }
 
 /* The first ferry crossing opens the ledger and the hiring desk. */
-.trial,.shift-link,.hire-link,.balance,.balance span,.candidate,.times,.times span,.contract,.shift-link b,.ledger b {display:flex;align-items:center;gap:7px}
-.trial,.balance,.contract,.shift-link,.times {justify-content:space-between}
+.trial,.shift-link,.hire-link,.candidate,.ledger b {display:flex;align-items:center;gap:7px}
+.trial,.shift-link {justify-content:space-between}
 .trial {font-size:13px;padding:10px 0 0;color:var(--green);font-weight:bold}
 .actions,.methods {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:9px}
 .build .actions button {padding:0 4px;font-size:14px;min-height:41px}
 .actions svg,.shift-link svg {width:15px}
 .shift-link,.hire-link {grid-column:1/-1;width:100%;color:var(--green);font-size:13px;min-height:38px}
 .shift-link {text-wrap:pretty;background:#f5efd9;padding:6px 10px;border-radius:5px;text-align:left}
-.shift-link b {flex:none}
 .hire-link {font-weight:bold;min-height:46px;border-block:1px dashed var(--line);font-size:14px}
 .production section+section {margin-top:6px}
 .production section>div:first-child {display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:13px}
-.balance {font-size:16px;color:var(--green);margin-bottom:8px}
-.applicant,.shift {padding:15px 0;border-top:1px solid var(--line)}
-.applicant:last-of-type {border-bottom:1px solid var(--line)}
 .candidate {gap:12px}
 .candidate p {font-size:13px;margin:4px 0;color:var(--secondary)}
 .candidate small {color:var(--green);font-size:13px}
-.candidate select {margin-left:auto;padding:0 7px}
-.traits {margin:10px 0;font-size:13px;line-height:1.8}
-.traits strong {color:var(--green);margin-right:5px}
-.traits .bad strong {color:var(--rust)}
-.traits b {color:inherit}
 .saving {font-size:14px;color:var(--green);padding:8px 10px;border-left:3px solid #759556;background:#edf1d9;margin:8px 0 12px}
-.contract .link {color:var(--secondary)}
-.contract .link:disabled {opacity:.64}
-.contract button {gap:4px}
 .staff-log {grid-column:2/-1}
-.staff-log .traits {margin:0}
-.staff-log>p,.times {font-size:12px;color:var(--secondary)}
-.times {flex-wrap:wrap}
-.times span {gap:3px}
+.staff-log>p {font-size:12px;color:var(--secondary)}
 .methods {grid-template-columns:repeat(3,minmax(0,1fr))}
 .methods button {flex-direction:column;gap:3px;padding:8px 0}
 .methods span {font-weight:400;font-size:12px}
@@ -364,20 +383,15 @@ dialog header button {color:var(--sheet)!important; border:0!important}
 @media(max-width:700px) {
   .build .actions button {font-size:13px}
   .candidate {gap:8px}
-  .candidate p,.traits {font-size:12px}
+  .candidate p {font-size:12px}
   .staff-log {grid-column:1/-1}
-  .contract .primary {padding:0 8px}
   .ledger>div,.ledger>div:first-child {font-size:12px}
   .ledger b {gap:3px}
   .shift-link {font-size:12px}
   .production section>div:first-child {font-size:12px}
-  .times {gap:5px}
 }
 @media(max-width:370px) {
-  .contract .primary,.contract .link,.methods button {font-size:12px}
-  .candidate select {font-size:12px;padding:0 2px}
-  .shift .candidate .face {display:none}
-  .times .item {display:none}
+  .methods button {font-size:12px}
   .ledger>div {grid-template-columns:1.8fr repeat(4,1fr)}
 }
 .crossing>div {display:flex;gap:12px;align-items:center;border-block:1px dashed var(--line);padding:8px 0}
