@@ -1,9 +1,11 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const designNames = ['沪上暗影', '旧案卷宗', '零点信号'];
+const designNames = ['沪上暗影', '旧案卷宗', '零点信号', '黑名单原版'];
+const ORIGINAL=3, shopOrder=[ORIGINAL,0,1,2];
+const originalSlot=k=>+$('game').dataset[k]===ORIGINAL;
 const designParts = {
  scene: '牌桌背景',
- frame: '角色边框',
+ frame: '角色与边框',
  card: '手牌样式',
  turn: '回合标识',
  fly: '情报传递',
@@ -14,13 +16,16 @@ const designParts = {
 const styles = [
  ['外滩夜色', '黄铜相框', '金边信笺', '鎏金标尺', '火漆密信', '赤金裂痕', '怀表刻度', '墨绿鎏金'],
  ['密室地图', '泛黄拍立得', '牛皮卷宗', '档案红章', '机密卷宗', '朱砂盖印', '机械读秒', '琥珀书房'],
- ['情报中枢', '电子取景框', '战术蓝卡', '战术信号', '加密脉冲', '信号过载', '电子分段', '冷蓝终端']
+ ['情报中枢', '电子取景框', '战术蓝卡', '战术信号', '加密脉冲', '信号过载', '电子分段', '冷蓝终端'],
+ ['黑名单牌桌','原版角色牌','原版功能牌','行动箭头','暗置牌背','弹孔冲击','原版进度条','黑名单界面']
 ];
 const keys = Object.keys(designParts);
 const defaults = {
  coins: 1800,
- owned: keys.map(k => k + 0),
- parts: Object.fromEntries(keys.map(k => [k, 0])),
+ artVersion: 1,
+ useCustom: false,
+ owned: keys.map(k => k + ORIGINAL),
+ parts: Object.fromEntries(keys.map(k => [k, ORIGINAL])),
  music:true,
  sound: true,
  voices: true,
@@ -32,7 +37,17 @@ const defaults = {
 let pref;
 try {
  const saved = JSON.parse(localStorage.getItem('fs-demo3'));
- pref = { ...defaults, ...saved, parts: { ...defaults.parts, ...(saved?.parts || {}) } };
+ // IDs 0–2 stay stable. Only the old free grant (0) retires on the first upgrade.
+ const upgrade=saved?.artVersion!==defaults.artVersion;
+ const old=new Set(Array.isArray(saved?.owned)?saved.owned:[]);
+ const owned=shopOrder.flatMap(i=>keys.map(k=>k+i).filter(tag=>i===ORIGINAL||((!upgrade||i!==0)&&old.has(tag))));
+ const parts={...defaults.parts};
+ if(!upgrade) for(const k of keys){
+  const i=saved.parts?.[k];
+  if(shopOrder.includes(i)&&owned.includes(k+i))parts[k]=i;
+ }
+ pref={...defaults,...saved,artVersion:defaults.artVersion,useCustom:!upgrade&&!!saved.useCustom,owned,parts};
+ if(upgrade)save();
 } catch {
  pref = structuredClone(defaults);
 }
@@ -77,12 +92,33 @@ function icon(s, w = 18) {
  return '<svg width="' + w + '" height="' + w + '" viewBox="0 0 24 24" stroke="currentColor" stroke-width="' + (s === 'pause' ? 3.2 : 1.75) + '" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (icons[s] || icons.alert) + '"/></svg>';
 }
 
+function originalPortrait(id,half=false){
+ const n=id===23?0:id;
+ return '<div class="photo air-portrait'+(half?' half':'')+'" data-role="'+n+'" style="--portrait-ratio:'+278/390+';background-position:'+((n%6)*20)+'% '+(Math.floor(n/6)*100/3)+'%"></div>';
+}
+// Act*_1 .. Act*_5 use blue, red, black, red-black, blue-black.
+// The embedded trial prints alternate draw/discard for 军情, 潜伏, 酱油.
+function originalPrint(x,privateTest=false){
+ const row=x.id===13 ? 13+[1,0,2][x.test??1]*2+(x.delta===-1?1:0) : x.id;
+ const tone=[1,0,2,3,4][x.c]??2;
+ const col=(row===7||row===11)?2:(row===8?Math.min(tone,1):tone);
+ const way=[0,1,1,2,2,1,2,2,0,2,0,2,1,1,1,1,1,1,1][row];
+ // Never put a hidden probe target or reward into the rendered markup.
+ if(privateTest&&x.id===13)return {row:0,col:3};
+ return {row,col,way,relabel:tone!==col};
+}
+function deckTile(row,col,cls=''){
+ return '<span aria-hidden="true" class="air-print '+cls+'" data-print="'+row+'-'+col+'" style="background-position:'+(col*25)+'% '+(row*100/18)+'%"></span>';
+}
+const airBack=m=>deckTile(0,m===2?2:m===1?1:0,'air-back');
+const printedCard=x=>originalSlot('card')&&!customArt('icon'+x.id);
 const FACE = id => {
  if(customArt('face'+id))return '<div class="photo userArt" style="background-image:var(--custom-face'+id+')"></div>';
+ if(originalSlot('frame'))return originalPortrait(id);
  let k = (id - 1) % 12;
  return '<div class="photo" style="background-image:url(assets/agents'+(id<=12?1:2)+'.webp);background-position:' + (k % 4 * 100 / 3) + '% ' + Math.floor(k / 4) * 50 + '%"></div>';
 };
-const ART = id => customArt('icon'+id)?'<div class="art userArt" style="background-image:var(--custom-icon'+id+')"></div>':'<div class="art" style="background-position:' + ((id - 1) % 4 * 100 / 3) + '% ' + Math.floor((id - 1) / 4) * 100 / 3 + '%"></div>';
+const ART = id => customArt('icon'+id)?'<div class="art userArt" style="background-image:var(--custom-icon'+id+')"></div>':originalSlot('card')?deckTile(originalPrint({id,c:1}).row,originalPrint({id,c:1}).col,'air-sample'):'<div class="art" style="background-position:' + ((id - 1) % 4 * 100 / 3) + '% ' + Math.floor((id - 1) / 4) * 100 / 3 + '%"></div>';
 
 let ac,musicBus,effectBus,voiceBus,musicLoop,nextBeat=0,beatIndex=0;
 const reduced=()=>pref.light||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -208,11 +244,13 @@ function flight(f) {
   p.y += dy * shift;
  }
 
- const line = overlay('line', '<svg width="100%" height="100%"><path fill="none" stroke-width="2.5" stroke="currentColor" stroke-dasharray="' + ['8 5', '3 6', '16 4'][m] + '" d="M' + a.x + ' ' + a.y + ' Q' + cx + ' ' + cy + ' ' + b.x + ' ' + b.y + '"/></svg>', 0, 0);
+ const line = overlay('line', '<svg width="100%" height="100%"><path fill="none" stroke-width="2.5" stroke="currentColor" stroke-dasharray="' + ['8 5', '3 6', '16 4', '6 3'][m] + '" d="M' + a.x + ' ' + a.y + ' Q' + cx + ' ' + cy + ' ' + b.x + ' ' + b.y + '"/></svg>', 0, 0);
  let tokenHtml;
- if (f.open) {
+ if (f.open && m===ORIGINAL && f.card && printedCard(f.card)) {
+  tokenHtml=airHand(f.card,f.m,'flight-print');
+ } else if (f.open) {
   tokenHtml = '<div class="fly-card c' + f.c + '"><span>' + colorText(f.c) + '</span><b>公开</b></div>';
- } else if(customArt('back')){tokenHtml='<div class="envelope"></div>'}else if (m === 0) {
+ } else if(customArt('back')){tokenHtml='<div class="envelope"></div>'}else if(m===ORIGINAL){tokenHtml=airBack(f.m)}else if (m === 0) {
   tokenHtml = '<img src="assets/seal.webp" alt="">';
  } else if (m === 1) {
   tokenHtml = '<b>机 密</b>';
@@ -301,7 +339,8 @@ function animateBadge(f,pt){
  const glyph=lock?'lock':hit?'alert':f.type==='heal'?'flame':f.type==='gain'?'mail':
   /识破|警觉/.test(label)?'mark':/调包|调离|转移/.test(label)?'swap':/破译|试探|速译/.test(label)?'search':'bolt';
  const line=hit?'<path d="M12 0L9 10 2 7l6 6-7 7 10-4 4 7v-9l8-6-9 2Z" fill="#ffe2c8"/>':'';
- const art=hit?'<svg viewBox="0 0 24 24" width="100%" height="100%">'+line+'</svg>':icon(glyph,Math.round(size*.54));
+ const stamp=hit?'wound':lock?'lock':glyph==='swap'?'swap':glyph==='mark'?'deny':glyph==='search'?'aim':'';
+ const art=stamp&&originalSlot(hit?'hit':'skin')?'<i class="air-fx '+stamp+'"></i>':hit?'<svg viewBox="0 0 24 24" width="100%" height="100%">'+line+'</svg>':icon(glyph,Math.round(size*.54));
  const o=overlay('fx-sigil '+f.type,art,pt.x,pt.y-pt.h*.1);
  o.style.setProperty('--size',size+'px');
  const dur=Math.max(440,850/pref.speed);

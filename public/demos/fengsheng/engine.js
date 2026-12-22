@@ -642,7 +642,7 @@ class Match {
   q.first = first;
   q.via=null;
   this.say(this.label(this.ps[from]) + what + ' → ' + this.label(this.ps[to]) + '。');
-  this.emit('fly', { from, to, open: q.open, c: q.x.c, m: q.m });
+  this.emit('fly', { from, to, open: q.open, c: q.x.c, m: q.m, card:q.open?q.x:null });
   this.set('travel', -1, 1050);
  }
 

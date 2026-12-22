@@ -191,6 +191,7 @@ function table() {
      '<span class="seat-num">' + pad(p.i + 1) + '</span>' +
      seatStatusChip(p) +
      identityTagHtml(p) +
+     (p.dead&&originalSlot('frame')?'<i class="air-out" style="background-position:'+p.team*50+'% 0"></i>':'') +
      '<div class="seat-meta">' +
       '<strong class="seat-name">' + p.name + '</strong>' +
       '<span class="seat-hand" title="手牌数">' + icon('cards', 12) + p.hand.length + '</span>' +
@@ -251,6 +252,23 @@ function playable(x) {
  return g.phase === 'counter' && x.id === 4;
 }
 
+// Keep the unscaled proportions of the AIR print. Live labels replace printed
+// values only where the web deck (or a skill) changes what the player can do.
+function airHand(x,m,extra=''){
+ const {row,col,way,relabel}=originalPrint(x);
+ const method=ways[m];
+ const probe=x.id===13?'查'+factions[x.test]+(x.delta===1?' +1':' −1'):'';
+ return '<span class="printed c'+x.c+' '+extra+(m!==way?' rerouted':'')+(relabel?' retinted':'')+(probe?' probe':'')+'">'+
+  deckTile(row,col,'face-print')+
+  '<span class="air-top"><span>'+colorText(x.c)+'</span><b>'+method+'</b></span>'+
+  '<span class="air-name">'+names[x.id]+'</span>'+(probe?'<span class="air-probe">'+probe+'</span>':'')+
+  '</span>';
+}
+function airMini(x,conceal=false){
+ const print=originalPrint(x,conceal);
+ return '<div class="tc-art air-window">'+deckTile(print.row,print.col)+'</div>';
+}
+
 function hand() {
  const n = g.me.hand.length;
  const el = $('hand');
@@ -260,18 +278,18 @@ function hand() {
   const m = g.method(g.me, x);
   const sub = x.id === 13 ? '<span class="card-sub">查' + factions[x.test]+'<span class="delta">'+(x.delta===1?' +1':' −1') + '</span></span>' : '';
   return '<button data-act="hand:' + i + '" data-ix="' + i + '" class="card c' + x.c + (names[x.id].length > 2 ? ' long' : '') + (selected === x ? ' picked' : '') + (playable(x) ? ' available' : ' dim') + '" style="--index:' + i + '">' +
-   '<div class="card-head"><span class="card-col">' + colorText(x.c) + '</span><span class="card-name">' + names[x.id] + '</span></div>' +
+   (printedCard(x)?airHand(x,m):'<div class="card-head"><span class="card-col">' + colorText(x.c) + '</span><span class="card-name">' + names[x.id] + '</span></div>' +
    sub + ART(x.id) +
-   '<div class="card-way">' + icon(['book', 'lock', 'send'][m], 13) + '<span>' + ways[m] + '</span></div>' +
+   '<div class="card-way">' + icon(['book', 'lock', 'send'][m], 13) + '<span>' + ways[m] + '</span></div>') +
    '</button>';
  }).join('') || '<span class="hand-empty">暂无手牌</span>';
 }
 
-function miniTableCardHtml(card, footText = '') {
+function miniTableCardHtml(card, footText = '',conceal=false) {
  const sub = card.id === 13 ? ' · 查' + factions[card.test] : '';
  return '<div class="table-card c' + card.c + '">' +
   '<div class="tc-head"><span>' + colorText(card.c) + '</span><span>' + names[card.id] + '</span></div>' +
-  '<div class="tc-art'+(customArt('icon'+card.id)?' userArt':'')+'" style="'+(customArt('icon'+card.id)?'background-image:var(--custom-icon'+card.id+');':'')+'background-position:' + ((card.id - 1) % 4 * 100 / 3) + '% ' + Math.floor((card.id - 1) / 4) * 100 / 3 + '%"></div>' +
+  (printedCard(card)?airMini(card,conceal):'<div class="tc-art'+(customArt('icon'+card.id)?' userArt':'')+'" style="'+(customArt('icon'+card.id)?'background-image:var(--custom-icon'+card.id+');':'')+'background-position:' + ((card.id - 1) % 4 * 100 / 3) + '% ' + Math.floor((card.id - 1) / 4) * 100 / 3 + '%"></div>') +
   '<div class="tc-foot">' + (footText || (ways[card.m] + sub)) + '</div>' +
   '</div>';
 }
@@ -282,7 +300,7 @@ function sealedTableCardHtml(q) {
  const peekHtml = known
   ? '<div class="peek-badge c' + q.x.c + '">' + (q.decoded ? '已破译·' : '己见·') + colorText(q.x.c) + '</div>'
   : '';
- const body = customArt('back')?'<div class="envelope"></div>':m === 0
+ const body = customArt('back')?'<div class="envelope"></div>':m===ORIGINAL?airBack(q.m):m === 0
   ? '<img src="assets/seal.webp" alt="">'
   : m === 1
    ? '<span class="seal-label">机 密</span>'
@@ -497,7 +515,7 @@ function renderStageAndBanner() {
   const { p, t, x } = g.pending;
   const cardEl = x.skill
    ? '<div class="table-card sealed"><span class="seal-label">' + ability[p.r][0] + '</span><span class="seal-way">角色技能</span></div>'
-   : miniTableCardHtml(x, x.id===13&&(!p.i||!t.i||g.me.r===16)?'试探·'+factions[x.test]:'功能牌');
+   : miniTableCardHtml(x, x.id===13&&(!p.i||!t.i||g.me.r===16)?'试探·'+factions[x.test]:'功能牌',!!(p.i&&t?.i&&g.me.r!==16));
   stageHtml =
    '<span class="actor-pill">' + player(p) + '</span>' +
    '<span class="stage-arrow">' + icon('arrow', 16) + '</span>' +
@@ -907,12 +925,12 @@ function openPopover(kind, seatIdx, anchorEl) {
    '<div class="pop-title"><span>标记 ' + player(p) + '</span>' + btn('popClose', icon('close', 14), '', '关闭') + '</div>' +
    exInfo +
    '<div class="pop-grid">' +
-    opts.map(([val, lbl, cls]) => btn('tagSet:' + seatIdx + ':' + val, lbl, cls + (String(cur) === val ? ' active' : ''))).join('') +
+    opts.map(([val, lbl, cls],j) => btn('tagSet:' + seatIdx + ':' + val, (originalSlot('frame')?'<i class="air-flag" style="background-position:'+j*100/6+'% 0"></i>':'')+lbl, cls + (String(cur) === val ? ' active' : ''))).join('') +
     btn('tagSet:' + seatIdx + ':', '清除标记', 'pop-clear') +
    '</div>';
  } else {
   const list = p.intel.length
-   ? p.intel.map(x => '<span class="mini-chip c' + x.c + '">' + colorText(x.c) + ' · ' + names[x.id] + '</span>').join('')
+   ? p.intel.map(x => '<span class="mini-chip c' + x.c + '">' + (printedCard(x)?airMini(x):'') + colorText(x.c) + ' · ' + names[x.id] + '</span>').join('')
    : '<span style="font-size:12px;color:var(--muted)">面前暂无情报</span>';
   pop.innerHTML =
    '<div class="pop-title"><span>' + player(p) + ' 情报区（' + p.intel.length + '张）</span>' + btn('popClose', icon('close', 14), '', '关闭') + '</div>' +
@@ -1013,7 +1031,7 @@ function showPanel(kind, v) {
    '<p class="note" style="margin-bottom:10px">牌库耗尽时仅将常规弃牌堆重新洗回；试探结算后移出本局，不再洗入牌库。</p>' +
    (list.length
     ? '<div class="discard-grid">' + list.map(e =>
-      '<div class="disc-item">' +
+      '<div class="disc-item">' + (printedCard(e.card)?airMini(e.card):'') +
        '<div class="di-top"><span class="mini-chip c' + e.card.c + '">' + colorText(e.card.c) + '</span><span class="di-name">' + names[e.card.id] + (e.card.id === 13 ? '·' + factions[e.card.test] : '') + '</span></div>' +
        '<small>' + ways[e.card.m] + ' · ' + e.reason + '</small>' +
        '<small>第 ' + pad(e.round) + ' 轮 · ' + pad(e.by + 1) + '号</small>' +
@@ -1027,16 +1045,16 @@ function showPanel(kind, v) {
   const currentSummary = keys.map((k, j) => '<span>' + designParts[k] + '：<b>' + styles[pref.parts[k]][j] + '</b></span>').join('');
   body =
    '<div class="diy-summary">' + currentSummary + '</div>' +
-   '<div class="option">' + tabs(designNames, 'tab', i) + '<b class="coins">' + icon('coin', 16) + ' ' + pref.coins + ' 风币</b></div>' +
+   '<div class="option"><div class="opts themes">'+shopOrder.map(n=>btn('tab:'+n,designNames[n],n===i?'active':'')).join('')+'</div>' + '<b class="coins">' + icon('coin', 16) + ' ' + pref.coins + ' 风币</b></div>' +
    '<div class="samples">' +
     keys.map((k, j) =>
      '<section><b>' + designParts[k] + '</b><span>' + styles[i][j] + '</span>' +
      btn('buy:' + k, cost(k) ? '100 币 · 解锁' : pref.parts[k] === i ? '已装配' : '装配', cost(k) ? 'buy' : pref.parts[k] === i ? 'active' : '') +
      '</section>').join('') +
    '</div>' +
-   '<p class="note">支持 8 个控件自由跨套装混搭。仅使用离线风币：完成对局 +120，胜利 +240。</p>';
+   '<p class="note">黑名单原版免费。三套变体可按部件解锁，支持混搭。完成对局 +120 风币，胜利 +240。</p>';
   foot = btn('diy','自定义图片','btn-sec')+btn('preview', icon('eye', 15) + ' 实景试穿全套', 'btn-sec') +
-   btn('bundle', sum ? '解锁并装配全套 · ' + sum + ' 币' : '一键装配全套', 'btn-pri');
+   btn('bundle', sum ? '解锁并装配全套 · ' + sum + ' 币' : i===ORIGINAL?'恢复原版全套':'一键装配全套', 'btn-pri');
  } else if (kind === 'log') {
   title = '完整战报记录';
   body='<div class="history">'+g.log.map(l=>{
@@ -1068,7 +1086,7 @@ function showPanel(kind, v) {
    '<details><summary>全部 13 种卡牌效果表</summary>' + names.slice(1).map((n, i) => '<p><b>' + n + '</b>　' + effects[i + 1] + '</p>').join('') + '</details>';
  } else if (kind === 'result' && g.end) {
   title = !g.end.winners.length ? '平局' : g.winner ? '行动成功' : '行动失利';
-  body = '<h3>' + g.end.reason + '</h3><p>完成对局奖励：风币 +' + reward + '</p><div class="results">' +
+  body = (originalSlot('skin')&&g.end.winners.length?'<div class="air-win" style="background-position:'+g.ps[g.end.winners[0]].team*50+'% 0"></div>':'')+'<h3>' + g.end.reason + '</h3><p>完成对局奖励：风币 +' + reward + '</p><div class="results">' +
    g.ps.map(p =>
     '<div class="person"><div class="photo-box">' + FACE(p.r) + '</div><div><b>' + player(p) + '</b><p class="ic c' + p.team + '">' + factions[p.team] + ' · ' + (g.end.winners.includes(p.i) ? '胜利' : p.dead ? '出局' : '存活') + '</p>' + infoCount(p) + '</div></div>'
    ).join('') + '</div>';
@@ -1092,8 +1110,9 @@ function shopAction(key) {
   if (!pref.owned.includes(k + shopTab)) pref.owned.push(k + shopTab);
   pref.parts[k] = shopTab;
  }
+ if(!key&&shopTab===ORIGINAL)pref.useCustom=false;
  save();
- wear();
+ wear();syncBackdrop();
  if(stageName)lobby();else render();
  showPanel('shop');
  $('dialog').querySelector('.note').textContent = '已装配 ' + (key ? styles[shopTab][keys.indexOf(key)] : designNames[shopTab] + '全套') + '，本次消耗 ' + cost + ' 风币。';
@@ -1120,17 +1139,18 @@ function clicked(a, el) {
  if (s === 'discTab') { discardTab = v; return showPanel('discard'); }
  if (['diy', 'pause', 'shop', 'settings', 'help', 'log', 'result', 'discard'].includes(s)) return showPanel(s);
  if (s === 'close') return closePanel();
- if (s === 'tab') { shopTab = i; return showPanel('shop'); }
+ if (s === 'tab'&&shopOrder.includes(i)) { shopTab = i; return showPanel('shop'); }
  if (s === 'preview') {
   $('dialog').close();
   peek=true;
-  if(stageName){backupMatch=g;g=new Match(1,1,0,true);$('cover').hidden=true;render()}
+  if(stageName){backupMatch=g;g=new Match(1,1,0,true);$('cover').hidden=true}
   wear(Object.fromEntries(keys.map(k => [k, shopTab])));
+  syncBackdrop();render();
   previewFx();
   $('game').insertAdjacentHTML('beforeend', '<button id="preview" data-act="return">实景试穿 · ' + designNames[shopTab] + '　点击返回 DIY 工坊</button>');
   return;
  }
- if (s === 'buy' || s === 'bundle') return shopAction(v);
+ if(panel==='shop'&&(s==='bundle'||(s==='buy'&&keys.includes(v))))return shopAction(v);
  if(stageName&&!paused)return lobbyClick(s,i);
  if (s === 'mark') {
   if (w) g.notes[i] = w;
@@ -1304,6 +1324,7 @@ function stopPreview() {
   if (el.hidden) el.hidden = false;
   else el.remove();
  }
- if(stageName){g=backupMatch;backupMatch=null;$('cover').hidden=false}else render();
+ syncBackdrop();
+ if(stageName){g=backupMatch;backupMatch=null;$('cover').hidden=false;lobby()}else render();
  showPanel('shop');
 }

@@ -32,7 +32,7 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--lit);outline-
 svg{vertical-align:middle;flex-shrink:0}
 h2,h3,p{margin:0}
 
-/* ================== THEME TOKENS (3 FULL SKINS, DIY MIXABLE) ================== */
+/* ================== THEME TOKENS (AIR + 3 SHOP SKINS) ================== */
 #game{
  /* Skin 0: 沪上暗影 (墨绿鎏金) */
  --bg:#071215;
@@ -1597,4 +1597,154 @@ dialog.enlarge .poster{width:100%}
  #game #stage:has(.incoming-guide) .actor-pill{max-width:78px;white-space:normal;text-align:center;line-height:1.15}
  #game #stage:has(.incoming-guide) .stage-arrow{gap:0}
  #game #intent .prompt.alert{line-height:1.12}
+}
+
+/* Blacklist AIR artwork. Each module follows its own wardrobe slot. */
+#game[data-skin="3"]{
+ --bg:#010c0e;--surface:#00191c;--surface-2:#063237;--surface-3:#0a464d;--panel:#011e23;
+ --accent:#58cdd1;--lit:#b2faf7;--pale:#ebf7f5;--muted:#adc7c7;
+ --edge:#367e82;--rule:#285054;--btn:#f3d174;--btn-hi:#fff5ab;--ink:#211604;
+ --r-xs:2px;--r-sm:3px;--r-md:4px;--r-lg:6px
+}
+#game[data-scene="3"] :is(#scene,.sample .scene){
+ background-image:url(assets/origDesk.webp);background-position:center 28%
+}
+#game[data-scene="3"] #scene::after{background:linear-gradient(#0004,#00111638 70%,#0006)}
+#game[data-scene="1"] .sample .scene{background-image:url(assets/desk.webp)}
+#game[data-scene="2"] .sample .scene{background-image:url(assets/digital.webp)}
+body:has(#game[data-scene="3"]) #rotate::backdrop{background:linear-gradient(#011a1b77,#000b),url(assets/origDesk.webp) center/cover}
+/* The left portion of dljm is the original title. Its baked-in loading notice
+   stays outside the visible window. Custom table images keep their own cover. */
+#game[data-scene="3"]:not(:has(#scene[style*="custom-scene"])) #cover.home{background:#080607}
+#game[data-scene="3"]:not(:has(#scene[style*="custom-scene"])) .splash{
+ --title-w:min(89vw,151dvh);
+ background-image:linear-gradient(90deg,transparent 49%,#080607 53%),linear-gradient(90deg,transparent 56%,#080607 61%),url(assets/origTitle.webp);
+ background-size:var(--title-w) calc(.08 * var(--title-w)),var(--title-w) 100%,var(--title-w) auto;
+ background-position:left calc(50% + .31 * var(--title-w)),left center,left center;background-repeat:no-repeat;
+ justify-content:flex-end
+}
+#game[data-scene="3"]:not(:has(#scene[style*="custom-scene"])) .homeCopy{
+ margin:0 12vw 0 0;width:min(37vw,395px)
+}
+#game[data-scene="3"]:not(:has(#scene[style*="custom-scene"])) :is(.homeCopy .brand,.spies){display:none}
+#game[data-scene="3"] .homeCopy h2{color:#f0d692;text-shadow:0 2px 14px #ffad5033}
+#game[data-skin="3"] :is(.btn-sec,.secondary,.opts button,.samples button,.skill-btn,.levels button,.toggle button,.btn-pri,.btn-danger){
+ background:#012328 url(assets/origBtn.webp) 50% 0/100% 300% no-repeat;
+ border:0;color:#f0fffd;text-shadow:0 1px 3px #000,0 0 3px #000;border-radius:4px
+}
+#game[data-skin="3"] :is(.skill-btn,.opts button,.samples button,.levels button,.toggle button){background-image:url(assets/origSkill.webp)}
+#game[data-skin="3"] :is(.btn-pri,.skill-btn.on){
+ background-image:url(assets/origPrimary.webp);background-position-y:50%;color:#fffbde
+}
+#game[data-skin="3"] .btn-danger{background-image:url(assets/origDanger.webp);background-position-y:50%}
+#game[data-skin="3"] :is(.btn-sec,.secondary,.opts button,.samples button,.levels button,.toggle button):is(.active,:hover){
+ background-position-y:50%;color:white;box-shadow:inset 0 0 0 1px #b2faf7
+}
+#game[data-skin="3"] :is(.levels,.toggle){padding:3px;gap:2px}
+#game[data-skin="3"] :is(.pickBody aside,.identitySheet,dialog:not(.enlarge) .body,#popover){
+ background-color:#00191c;background-image:url(assets/origPanel.webp);background-size:100% 100%;background-repeat:no-repeat
+}
+#game[data-skin="3"] #dialog:not(.enlarge) .body{background-attachment:local;padding-inline:clamp(17px,2.2vw,35px)}
+#game[data-skin="3"] .pickBody aside .trait{padding-inline:6px}
+#game[data-skin="3"] .skill-btn.on :is(strong,small){color:#fff}
+#game[data-skin="3"] .skill-btn.on .sk-tag{text-shadow:none}
+#game[data-skin="3"] .identitySheet{background-size:100% 100%}
+#game[data-skin="3"] .levels button{font-weight:600}
+#game[data-skin="3"] .themes{gap:5px}
+#game[data-skin="3"] .coins{color:#ffda80}
+#game[data-frame="3"] .air-portrait{
+ background-image:url(assets/origCast.webp);background-size:600% 400%;background-repeat:no-repeat;
+}
+#game[data-frame="3"] :is(.portraitBox,.photo-box,.sample):has(.air-portrait){aspect-ratio:278/390}
+#game[data-frame="3"] .poster:has(.air-portrait):not(:has(b)){aspect-ratio:278/390}
+#game[data-frame="3"] .poster:not(.waist)>.air-portrait{scale:1.28;transform-origin:54% 10%}
+#game[data-frame="3"] #cover .spies .air-portrait{scale:1}
+#game[data-frame="3"] :is(.seat-bust,.self)>.air-portrait{
+ aspect-ratio:278/390;width:max(100cqw,71.2821cqh);height:auto;inset:0 auto auto 50%;transform:translateX(-50%)
+}
+#game[data-frame="3"] :is(.seat,.self){border-radius:2px}
+#game[data-frame="3"] .seat-bar{background:#00171b url(assets/origFrame.webp) center 89%/100% 700% no-repeat}
+#game[data-frame="3"] .seat-bust::after{box-shadow:inset 0 0 0 1px #b8a28b77}
+#game[data-frame="3"] .seat:not(.risk):is(.current,.arrival,.chosen) .seat-bust::after{
+ background:url(assets/origGlow.webp) 0 0/100% 100%,linear-gradient(transparent 55%,#010609ee)
+}
+#game[data-frame="3"] .id-tag:not(.mark,.excl,.team0,.team1,.team2){
+ background:#000 url(assets/origBanners.webp) 100% 0/700% 300% no-repeat;color:transparent;border:0;aspect-ratio:1;min-width:0
+}
+.air-flag{width:17px;height:17px;flex:none;background:url(assets/origBanners.webp) 0 0/700% 300%}
+.air-out{position:absolute;z-index:2;inset:32% 10% auto;width:80%;aspect-ratio:92/37;background:url(assets/origOut.webp) 0 0/300% 100%}
+.air-win{float:right;width:95px;aspect-ratio:230/161;background:url(assets/origWin.webp) 0 0/300% 100%}
+.results{clear:both}
+.air-team{float:right;width:clamp(75px,13vh,124px);aspect-ratio:200/282;background:url(assets/origTeams.webp) 0 0/300% 100%;margin:0 0 6px 8px;box-shadow:0 5px 12px #0007}
+#game[data-turn="3"] #turn-banner strong:before{content:"";display:inline-block;width:.55em;height:1em;background:url(assets/origArrow.webp) center/contain no-repeat;vertical-align:-.12em;margin-right:.4em}
+#game[data-clock="3"] :is(.seat-clock,#timer):not(.urgent) :is(.meter i,.seat-clock i){background:#aecf62 url(assets/origTime.webp) center/102% 125%}
+.air-fx{display:block;width:73%;height:73%;background:url(assets/origMark.webp) 60% 0/600% 100% no-repeat}
+.air-fx.deny{background-position-x:80%}.air-fx.swap{background-position-x:100%}
+.air-fx.wound{width:95%;height:95%;background:url(assets/origWound.webp) center/contain no-repeat}
+.air-fx.lock{background:url(assets/origLock.webp) center/contain no-repeat;image-rendering:pixelated}
+.air-print{display:block;pointer-events:none;background:url(assets/origDeck.webp) 0 0/500% 1900% no-repeat;aspect-ratio:200/282}
+#game[data-card="3"] .pile-box:first-child .pile-stack{background:url(assets/origDeck.webp) 0 0/500% 1900%;color:transparent}
+#game[data-card="3"] #hand .card:has(.printed){background:#040609;border-width:1px;container-type:size}
+.printed{
+ display:block;position:relative;width:100%;height:100%;overflow:hidden;container-type:size;
+ font:700 13px/1.1 var(--font-ui);color:#fff;pointer-events:none
+}
+.printed .face-print{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);height:auto;width:min(100cqw,70.922cqh)}
+.printed .air-top{
+ position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+ padding:0 6%;height:23%;gap:1px;font-size:clamp(10px,14cqw,15px);text-shadow:0 1px 2px #000
+}
+.air-top span{border:1px solid #fff9;border-radius:2px;background:#0006;padding:1px 3px}
+.air-top b,.air-name,.air-probe{position:absolute;clip-path:inset(50%);white-space:nowrap}
+.printed.rerouted .air-top,.printed.retinted .air-top{height:29.5%;padding-bottom:4%;background:var(--c-bg);clip-path:polygon(0 0,100% 0,100% 100%,52% 77%,0 77%)}
+:is(.rerouted,.retinted) .air-top b{position:static;clip-path:none;font-size:1.26em;rotate:10deg}
+.printed.retinted .air-name{
+ inset:auto 0 0;display:grid;place-items:center;height:26%;clip-path:none;font:700 clamp(11px,21cqw,25px) var(--font-display);
+ background:var(--c-bg);text-shadow:0 1px 3px #000
+}
+.air-back{height:100%;max-height:100%}
+#game .disc-item:has(.air-window){display:grid;grid-template-columns:45px 1fr;align-items:center;gap:2px 7px}
+#game .discard-grid:has(.air-window){grid-template-columns:repeat(auto-fill,minmax(198px,1fr))}
+.disc-item .air-window{position:relative;grid-area:1/1/4/2;width:45px;height:50px;overflow:hidden;container-type:size;border-radius:3px}
+#game .pop-intel-list .air-window{width:27px;height:22px;position:relative;container-type:size;overflow:hidden}
+#game .pop-intel-list .mini-chip:has(.air-window){display:inline-flex;align-items:center;gap:4px}
+.flying .air-back,.flight-print{width:65px;height:auto;aspect-ratio:200/282}
+#game .table-card.sealed:has(.air-back){padding:0;border:1px solid var(--edge);background:#060809;gap:0}
+#game .sealed .air-back{position:absolute;inset:0;margin:auto}
+#game .sealed:has(.air-back) .seal-way{position:absolute;inset:auto 0 0;background:#041a1ab0;color:white;text-align:center;padding:2px}
+#game .sample :is(.air-sample,.air-back){height:100%;max-height:200px}
+#game .sample:has(:is(.air-sample,.air-back)){aspect-ratio:200/282;width:142px}
+#game .table-card .tc-art.air-window{
+ background:none;overflow:hidden;position:relative;container-type:size;filter:none;aspect-ratio:1;
+ width:100%;height:auto;margin:0;flex:1
+}
+#game .air-window .air-print{position:absolute;top:49%;left:50%;width:max(104cqw,147cqh);transform:translate(-50%,-50%)}
+#game .air-window .air-print[data-print="0-3"]{width:100cqw}
+@container (aspect-ratio < .66) or (aspect-ratio > .75) or (width < 73px){
+ .printed .face-print{width:max(103cqw,90cqh)}
+ .printed .air-top,.printed.rerouted .air-top,.printed.retinted .air-top{
+  height:27%;padding:0 4%;clip-path:none;justify-content:space-evenly;background:var(--c-bg);
+  font-size:clamp(9px,15cqw,14px)
+ }
+ .printed .air-top span{border:0;background:none;padding:0}
+ .printed .air-top b{clip-path:none;position:static;rotate:none;font-size:1em}
+ .printed .air-name,.printed.retinted .air-name{
+  inset:auto 0 0;height:27%;display:grid;place-items:center;clip-path:none;
+  font:700 clamp(9px,23cqw,17px)/1 var(--font-ui);background:var(--c-bg);letter-spacing:-.45px
+ }
+ .printed .air-probe{clip-path:none;inset:auto 0 27%;background:#000d;color:#ffdf9e;font:700 clamp(9px,15cqw,13px)/1.3 var(--font-ui)}
+}
+@container (width < 48px){
+ .printed .air-top{flex-direction:column;line-height:1}
+ .printed .air-probe{white-space:normal;line-height:1.05}
+}
+@media(max-width:1024px),(max-height:675px){
+ #game #stage .sealed .air-back{position:static;grid-area:1/1/3/2;max-height:100%;height:min(98cqh,60px)}
+ #game #stage .sealed:has(.air-back) .seal-way{position:static}
+ #game #stage .table-card .tc-art.air-window{width:100%;height:100%;max-width:100%}
+ #game[data-frame="3"] .id-tag:not(.mark,.excl,.team0,.team1,.team2){min-width:16px}
+ #game[data-scene="3"]:not(:has(#scene[style*="custom-scene"])) .homeCopy{margin-right:8vw;width:min(42vw,330px)}
+ #game[data-scene="3"] .splash{min-height:0}
+ .air-team{width:57px}
+ .air-flag{width:13px;height:13px}
 }
