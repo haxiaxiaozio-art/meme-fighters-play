@@ -103,3 +103,7 @@
 .lobby-taideng .lobby-art { background: #254c39; }
 .lobby-taideng .lobby-tag { color: #23614f; }
 .lobby-taideng .lobby-version, .lobby-taideng .lobby-action { background: #dce9cf; color: #203d33; }
+.lobby-fengsheng .lobby-art { background: #0b2023; }
+.lobby-fengsheng .lobby-tag { color: #285852; }
+.lobby-fengsheng .lobby-version { background: #e4efea; color: #173e39; border-color: #91afa1; }
+.lobby-fengsheng .lobby-action { background: #edcd90; color: #31210e; }

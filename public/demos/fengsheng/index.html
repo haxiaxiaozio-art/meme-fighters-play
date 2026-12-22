@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<title>风声 · 八人谍战牌桌 | fuuhaku.cc</title>
+<link rel="icon" href="/favicon.svg">
+<meta name="description" content="八人谍战身份牌局。选择角色，与七名电脑玩家周旋，传递真假情报。支持电脑与手机横屏。">
+<link rel="stylesheet" href="table.css">
+</head>
+<body>
+<div id="game">
+ <div id="scene" aria-hidden="true"></div>
+
+ <header id="topbar">
+  <div class="bar-left">
+   <div class="brand">风声<span class="seal-tag">密</span></div>
+   <button id="start" data-act="new" title="重开对局 · 选择角色与难度"></button>
+  </div>
+  <div id="round"></div>
+  <div id="toolbar"></div>
+ </header>
+
+ <main id="table">
+  <aside id="piles" aria-label="牌库与弃牌堆"></aside>
+  <aside id="feed" aria-label="战报记录"></aside>
+  <div id="seats"></div>
+  <section id="arena" aria-live="polite">
+   <div id="turn-banner"></div>
+   <div id="stage"></div>
+   <div id="intent"></div>
+   <div id="timer"></div>
+  </section>
+ </main>
+
+ <nav id="phasebar" aria-label="回合阶段"></nav>
+
+ <footer id="dock">
+  <div id="mine"></div>
+  <div id="hand"></div>
+  <div id="skills"></div>
+ </footer>
+
+ <div id="cover"></div>
+ <div id="layer" aria-hidden="true"></div>
+ <div id="popover" hidden></div>
+ <div id="tip" hidden></div>
+ <dialog id="dialog" aria-label="游戏面板"></dialog>
+ <div id="toast" role="status"></div>
+</div>
+<dialog id="rotate" aria-labelledby="rotateTitle">
+ <svg viewBox="0 0 100 86" width="102" height="88" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+  <rect x="12" y="34" width="76" height="42" rx="7"/><path d="M20 49v12M34 18A34 34 0 0 1 82 23m-16-2 17 3-1-17"/>
+  <path d="M43 62V48h20v14zm-8 0-2-11 6-1m31 12 2-11-6-1" stroke-width="2"/>
+ </svg>
+ <h2 id="rotateTitle">请横屏游玩</h2>
+ <p>关闭屏幕旋转锁定，将手机横过来</p>
+ <small id="rotationNote"></small>
+</dialog>
+<script src="roles.js"></script>
+<script src="engine.js"></script>
+<script src="voicebank.js"></script>
+<script src="effects.js"></script>
+<script src="lobby.js"></script>
+<script src="diy.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

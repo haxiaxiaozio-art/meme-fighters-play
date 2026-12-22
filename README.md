@@ -2,7 +2,11 @@
 
 浏览器游戏、昵称评论、评分、反馈分类和评论管理。
 
-首页可选择梗斗、森境、送葬者、都看我这儿和苔灯工社。梗斗位于 `/?game=meme`，支持 2–4 个角色同场单机或 AI 对战。森境位于 `/forest/campaign.html`，完整网页资源放在 `public/forest/`。送葬者与都看我这儿分别位于 `/demos/undertaker/` 和 `/demos/look-here/`。梗斗的试玩统计与评论仍在梗斗页面。
+首页可选择梗斗、森境、送葬者、都看我这儿、苔灯工社和风声。梗斗位于 `/?game=meme`，支持 2–4 个角色同场单机或 AI 对战。森境位于 `/forest/campaign.html`，完整网页资源放在 `public/forest/`。送葬者与都看我这儿分别位于 `/demos/undertaker/` 和 `/demos/look-here/`。梗斗的试玩统计与评论仍在梗斗页面。
+
+## 风声
+
+访问 `/demos/fengsheng/` 进入八人谍战牌局。单人对战 7 名电脑玩家，支持电脑和手机横屏。游戏资源位于 `public/demos/fengsheng/`，牌局在浏览器本地运行，外观与设置保存在当前浏览器。
 
 ## 苔灯工社
 

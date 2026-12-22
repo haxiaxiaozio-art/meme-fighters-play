@@ -9,7 +9,7 @@ export default function GameLobby(){
     <h1>今天玩哪一款？</h1>
    </div>
    <div className="lobby-curation">
-    <p><strong>05</strong> 款可玩原型</p>
+    <p><strong>06</strong> 款可玩原型</p>
     <p>浏览器即点即玩 · 无需下载</p>
    </div>
   </header>
@@ -92,6 +92,24 @@ export default function GameLobby(){
      <div className="lobby-card-bottom">
       <p className="lobby-meta"><span>鼠标 / 触屏 · 随时续玩</span><span>进度保存在当前浏览器</span></p>
       <span className="lobby-action">重建工社 <ArrowUpRight aria-hidden="true" size={18}/></span>
+     </div>
+    </div>
+   </a>
+   <a className="lobby-game lobby-undertaker lobby-fengsheng" href="./demos/fengsheng/">
+    <div className="lobby-art">
+     <img className="lobby-cover" src="./demos/fengsheng/cover.webp" alt="" loading="lazy" />
+     <span className="lobby-number" aria-hidden="true">06</span>
+    </div>
+    <div className="lobby-card">
+     <div>
+      <div className="lobby-card-heading"><p className="lobby-tag">谍战卡牌 · 八人身份局</p><span className="lobby-version">NEW</span></div>
+      <h2>风声</h2>
+      <p className="lobby-description">一封密电递到你面前。破译、转移，还是冒险收下？在真假情报中找出同伴，完成秘密任务。</p>
+      <ul className="lobby-features" aria-label="游戏特色"><li>22 名角色</li><li>三档难度</li><li>自定义牌桌</li></ul>
+     </div>
+     <div className="lobby-card-bottom">
+      <p className="lobby-meta"><span>单人对战 7 名电脑玩家</span><span>电脑 / 手机横屏</span></p>
+      <span className="lobby-action">进入牌局 <ArrowUpRight aria-hidden="true" size={18}/></span>
      </div>
     </div>
    </a>
